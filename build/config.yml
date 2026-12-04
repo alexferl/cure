@@ -5,12 +5,16 @@ version: '3'
 # This information is used to generate the build assets.
 info:
   companyName: "alexferl"
-  productName: "cure"
+  productName: "Cure"
   productIdentifier: "com.alexferl.cure"
   description: "A World of Warcraft addon manager"
   copyright: "(c) 2026, alexferl"
-  comments: ""
-  version: "0.0.1"
+  comments: "World of Warcraft addon manager"
+  version: "0.1.0"
+
+protocols:
+  - scheme: cure
+    description: Cure addon link
 
 # Dev mode configuration
 dev_mode:

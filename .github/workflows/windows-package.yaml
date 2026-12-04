@@ -1,0 +1,65 @@
+name: windows package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-package.yaml'
+      - 'build/**'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: windows installer
+    runs-on: windows-latest
+    steps:
+      - name: Fetch Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = '0'
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          "$(go env GOPATH)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'NSIS'),
+            (Join-Path $env:ProgramFiles 'NSIS')
+          )
+          $nsis = $candidates | Where-Object { Test-Path (Join-Path $_ 'makensis.exe') } | Select-Object -First 1
+          if (-not $nsis) {
+            throw 'NSIS installation does not contain makensis.exe'
+          }
+          $nsis | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & (Join-Path $nsis 'makensis.exe') -VERSION
+
+      - name: Package
+        run: wails3 package
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: cure-windows-amd64
+          path: bin/cure-amd64-installer.exe
+          if-no-files-found: error
+          retention-days: 30
