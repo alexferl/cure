@@ -5,11 +5,11 @@
   "info": {
     "0409": {
       "ProductVersion": "0.1.0",
-      "CompanyName": "My Company",
-      "FileDescription": "WoW addon manager",
-      "LegalCopyright": "\u00a9 2026, My Company",
+      "CompanyName": "alexferl",
+      "FileDescription": "A World of Warcraft addon manager",
+      "LegalCopyright": "(c) 2026, alexferl",
       "ProductName": "Cure",
-      "Comments": "This is a comment"
+      "Comments": "World of Warcraft addon manager"
     }
   }
 }
