@@ -1,6 +1,6 @@
 # Cure
 
-A World of Warcraft addon manager for macOS, built with
+A World of Warcraft addon manager for macOS and Windows, built with
 [Wails v3](https://v3.wails.io), Go, and [Solid](https://www.solidjs.com) (TypeScript).
 The frontend uses [Solid UI](https://www.solid-ui.com) with Tailwind CSS 4,
 [Lucide](https://lucide.dev) icons, and typed i18n dictionaries.
@@ -223,8 +223,8 @@ The generated source lives in `frontend/components/ui` and may be customized.
 make build
 ```
 
-The app bundle is written to `bin/` and embeds the built frontend from
-`frontend/dist`.
+The build is written to `bin/` and embeds the built frontend from
+`frontend/dist`. On Windows, run `wails3 build` if `make` is not available.
 
 ## Checks
 
