@@ -20,7 +20,8 @@ repos:
       - id: pretty-format-json
         args: ["--autofix", "--indent=2", "--no-sort-keys"]
         files: \.json$
-        exclude: ^frontend/(bindings|node_modules|dist)/
+        # Biome formats frontend JSON; the two hooks disagree on array layout.
+        exclude: ^frontend/
       - id: trailing-whitespace
         exclude: ^frontend/(bindings|node_modules|dist)/
 

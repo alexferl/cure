@@ -1,15 +1,15 @@
 {
-	"fixed": {
-		"file_version": "0.1.0"
-	},
-	"info": {
-		"0409": {
-			"ProductVersion": "0.1.0",
-			"CompanyName": "My Company",
-			"FileDescription": "WoW addon manager",
-			"LegalCopyright": "© 2026, My Company",
-			"ProductName": "Cure",
-			"Comments": "This is a comment"
-		}
-	}
+  "fixed": {
+    "file_version": "0.1.0"
+  },
+  "info": {
+    "0409": {
+      "ProductVersion": "0.1.0",
+      "CompanyName": "My Company",
+      "FileDescription": "WoW addon manager",
+      "LegalCopyright": "\u00a9 2026, My Company",
+      "ProductName": "Cure",
+      "Comments": "This is a comment"
+    }
+  }
 }

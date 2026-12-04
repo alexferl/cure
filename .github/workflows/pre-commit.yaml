@@ -10,15 +10,32 @@ on:
 jobs:
   unit:
     name: pre-commit
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - name: Fetch Repository
         uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      # main.go embeds frontend/dist, which is ignored and normally produced by
+      # the frontend build. The go vet hook needs the embed target to exist.
+      - name: Prepare frontend embed
+        run: |
+          mkdir -p frontend/dist
+          touch frontend/dist/index.html
 
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.14'
 
+      # The frontend job runs the real build. This hook would need generated
+      # bindings and npm dependencies, so skip it in CI.
       - name: Setup pre-commit
         uses: pre-commit/action@v3.0.1
+        env:
+          SKIP: frontend-build
