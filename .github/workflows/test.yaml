@@ -95,3 +95,42 @@ jobs:
 
       - name: Run Tests
         run: go run gotest.tools/gotestsum@v1.13.0 -f testname -- ./... -race -count=1 -shuffle=on
+
+  windows:
+    name: go (build + test, windows)
+    runs-on: windows-latest
+    steps:
+      - name: Fetch Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Running the CLI through go run avoids PATH differences between
+      # PowerShell and bash on Windows.
+      - name: Generate bindings
+        env:
+          CGO_ENABLED: '0'
+        run: go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0 generate bindings -f '-tags production' -clean=true -ts -i
+
+      - name: Build frontend
+        run: npm ci && npm run build
+        working-directory: frontend
+
+      # Windows has no C compiler on the runner, so the race detector cannot be
+      # used. The runner is disposable, so exercise the real credential store.
+      - name: Run Tests
+        env:
+          CGO_ENABLED: '0'
+          CURE_TEST_WINDOWS_CREDENTIALS: '1'
+        run: go run gotest.tools/gotestsum@v1.13.0 -f testname -- ./... -count=1 -shuffle=on
