@@ -1,0 +1,130 @@
+name: macos package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/macos-package.yaml'
+      - 'build/darwin/**'
+      - 'build/config.yml'
+      - 'build/Taskfile.yml'
+      - 'Taskfile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: macos dmg
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails
+        run: |
+          CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build universal app
+        run: wails3 task darwin:package:universal
+
+      # Add these repository secrets to sign and notarize release builds:
+      # APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD,
+      # APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD.
+      # Pull request builds never receive secrets.
+      - name: Sign app
+        if: github.event_name != 'pull_request'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            echo "APPLE_CERTIFICATE is not set; leaving the app ad-hoc signed."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/cure-signing.keychain-db"
+          PASSWORD="$(openssl rand -base64 32)"
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASSWORD" "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          codesign --force --deep --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "bin/Cure.app"
+          codesign --verify --deep --strict --verbose=2 "bin/Cure.app"
+          touch "$RUNNER_TEMP/cure-signed"
+
+      - name: Create DMG
+        run: |
+          rm -f bin/Cure.dmg
+          wails3 task darwin:create:dmg
+
+      - name: Sign and notarize DMG
+        if: github.event_name != 'pull_request'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/cure-signed" ]; then
+            echo "No signing certificate was imported; leaving the DMG unsigned."
+            exit 0
+          fi
+          codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "bin/Cure.dmg"
+          codesign --verify --verbose=2 "bin/Cure.dmg"
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_TEAM_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
+            echo "Notarization credentials are not set; the DMG is signed but not notarized."
+            exit 0
+          fi
+          xcrun notarytool store-credentials "cure-notary" \
+            --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD"
+          xcrun notarytool submit "bin/Cure.dmg" --keychain-profile "cure-notary" --wait
+          xcrun stapler staple "bin/Cure.dmg"
+          xcrun stapler validate "bin/Cure.dmg"
+          spctl -a -vv -t install "bin/Cure.dmg"
+
+      - name: Clean up keychain
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/cure-signing.keychain-db"
+          if [ -f "$KEYCHAIN" ]; then
+            security delete-keychain "$KEYCHAIN" || true
+          fi
+
+      - name: Summarize signature
+        run: |
+          if [ -f "$RUNNER_TEMP/cure-signed" ]; then
+            echo "Signed with a Developer ID certificate." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Ad-hoc signed. Configure the Apple secrets to sign for distribution." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v7
+        with:
+          name: cure-macos-universal
+          path: bin/Cure.dmg
+          if-no-files-found: error
+          retention-days: 30
