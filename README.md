@@ -13,144 +13,49 @@ CurseForge, GitHub, Wago, and WoWInterface and remove them again.
 
 ## Features
 
-- **Installs**: auto-detects every installed flavor (retail, Classic family,
-  and custom flavors such as `_forever_`) under the standard WoW locations.
-  When several are present the sidebar lists them, and switching flavor swaps
-  the addon list, characters, and update checks to that install. A folder
-  picker overrides the choice; the selection is remembered.
-- **Addons**: scans every addon folder, parses its TOC (title, version, author,
-  interface, dependencies, notes, category), and flags addons whose Interface
-  does not match the client.
-- **Per-character enable state**: reads and writes `WTF/Account/<account>/
-  <gameVersion>/<name>-<realm>/AddOns.txt`, preserving other entries.
-- **Running-game guard**: while a WoW client is running it owns those files,
-  so Cure disables its toggles (in the UI and in the backend) until the game is
-  closed. The state is re-checked every few seconds.
-- **Browse & install**: search CurseForge (filtered to the selected install's
-  game flavor), GitHub addons tagged `wow-addon`, Wago, and WoWInterface;
-  install from any source (or paste a CurseForge project URL/slug), and a
-  category picker browses CurseForge categories without needing a search term.
-  **Details** shows a project's screenshots, categories, description, and the
-  latest changelog (catalog HTML is converted to plain text, never injected).
-  **Versions** lists available releases for the selected flavor, including
-  older files and GitHub prereleases, so a specific one can be installed.
-  Downloads are inspected for addon folders and extracted with zip-slip
-  protection, and installs only pick files published for the selected flavor.
-- **Offline catalog cache**: search results, projects, files, categories,
-  descriptions, changelogs, and GitHub releases are cached in
-  `~/.cache/cure/catalog`. Fresh entries answer instantly; when a source is
-  unreachable, the last response is used so previously fetched browsing and
-  update checks keep working offline. Entries older than 30 days are pruned at
-  startup.
-- **Release channels**: each CurseForge or Wago addon follows stable, beta, or
-  alpha; update checks and one-click updates honour the choice, which is stored
-  in its `.cure.json`.
-- **Per-addon update policy**: choose **auto** (included in automatic updates),
-  **notify** (update badge only), **hold** (ignore updates), or **pin** (hold at
-  the currently installed version). The automatic update pass only touches
-  addons set to auto; manual updates still work for notify addons.
-- **Installed list**: filter by name (title, folder, author), sort by name or
-  updates-first, and narrow to updates, outdated addons, or disabled ones.
-  Rows show the catalog project icon when known, with a generated letter avatar
-  otherwise. Each row has a checkbox; **Update selected (N)** updates just the
-  checked addons, **Update all** updates every outdated addon, and outdated
-  rows have their own **Update** button.
-- **Dependency intelligence**: required CurseForge dependencies are installed
-  recursively with the addon (embedded libraries are skipped, already-installed
-  projects aren't reinstalled), and TOC dependencies that nothing provides are
-  flagged. The detail panel shows the dependency graph: requires, optional,
-  embedded libraries, and which addons would break if the addon were removed.
-  Removal is blocked for anything another addon still requires. Settings also
-  scans for orphaned standalone libraries and libraries provided in more than
-  one place; optional dependencies count as references so those libraries are
-  not reported as orphans.
-- **Update detection**: Cure records provenance in a `.cure.json` next to each
-  addon it installs (source, project, file/tag, version). **Refresh** checks the
-  sources for newer releases, badges what's outdated, and updates one addon or
-  all of them. Cure also re-checks periodically while it stays open; the
-  interval and whether to check at all are configurable under **Settings**.
-- **Update preview**: an update-available addon's detail panel can preview the
-  change before installing: current and latest versions, download size,
-  publication date, changelog or release notes, and required dependencies that
-  the update adds or no longer needs. CurseForge previews compare file
-  dependency metadata; GitHub, Wago, and WoWInterface previews show release
-  notes and size.
-- **Adopt existing addons**: addons installed by another manager are matched
-  to their CurseForge projects using CurseForge-compatible folder fingerprints
-  (MurmurHash2). One click writes provenance for every match, so those addons
-  gain update tracking without being reinstalled.
-- **Auto-update on launch**: optionally install available updates when Cure
-  starts, honoring each addon's release channel. The pass is skipped while the
-  game is running. Toggle it under **Settings**.
-- **Queued changes**: installs and updates requested while World of Warcraft
-  is running are saved and listed under **Settings**. They apply automatically
-  when the game closes and survive Cure restarts. Entries belonging to another
-  flavor wait until that flavor is selected.
-- **Addon health scan**: **Settings** scans for broken TOCs, folder name
-  collisions, interface mismatches, untracked addons, orphaned or duplicated
-  libraries, and SavedVariables files over 10 MB. Orphaned libraries can be
-  removed in one click.
-- **SavedVariables explorer**: **Settings** lists each addon's SavedVariables
-  size, split between account-wide and per-character files. Export a
-  character's files as a zip, import a shared archive with a WTF backup created
-  first, and compare two characters or an export against the current character
-  to see which addons changed.
-- **Checkpoints and rollback**: before every update Cure snapshots the addon
-  set (exact versions) and the WTF folder. One click rolls the addons back to
-  the recorded versions, restores SavedVariables and enabled state, and reports
-  addons that were installed after the checkpoint. Automatic checkpoints are
-  pruned; manual ones are kept until deleted.
-- **Backups & profiles**: back up a flavor's `WTF` folder (addon state and
-  SavedVariables) and restore it with one click, or save the selected
-  character's enabled addon set as a profile and apply it later. Profiles can
-  be exported and imported, so an addon set can be shared between machines.
-- **Cloud backup**: sign in with GitHub in the browser (OAuth device flow) or
-  use a personal token, then back up profiles, preferences, checkpoint
-  metadata, and the selected character's pack metadata (exact addon versions
-  and sources) to a private repository. WTF archives, addon files, and
-  SavedVariables stay local.
-  OAuth tokens are stored in the platform credential store: the macOS
-  Keychain on macOS and Windows Credential Manager on Windows. Expiring access
-  tokens are refreshed automatically with a rotating refresh token. On the
-  first backup Cure creates the private repository when it belongs to your
-  account. The latest backup can be restored from the same screen, and a
-  separate **Restore addons from cloud** action installs missing addons at the
-  recorded versions and applies their enabled state. Every backup is a Git
-  commit, so **Backup history** lists earlier revisions, shows what each one
-  contains
-  (profiles, addon versions, checkpoints, and settings), and restores either
-  their profiles and settings or their addon set. The history list shows the
-  newest 5-100 revisions, configurable in Settings.
-- **Automatic backups**: opt in to daily, weekly, or 30-day cloud backups
-  and/or local WTF backups. Cure runs them once at launch when the interval has
-  passed; manual backups of the same kind reset the timer. Local zips are
-  skipped while World of Warcraft is running. Automatic WTF archives are kept
-  to a configurable retention (default 10); manual backups are never pruned.
-  Cloud automation stores metadata only.
-- **Shareable packs**: export the selected character's addon set as a
-  versioned JSON pack or a short `cure1:` code. A pack records exact CurseForge
-  file IDs, Wago release IDs, GitHub tags, versions, channels, and enabled
-  state. Importing one installs missing addons at those versions, applies the
-  enabled state, and saves the set as a profile, so a raid or leveling setup
-  can be shared in one step.
-- **Command line and Cure links**: the same binary runs `cure update --all`,
-  `cure update <folder>`, and `cure update --check` without opening the GUI.
-  `cure://install/<slug>` links open Cure and install a CurseForge addon;
-  `cure://install/<owner>/<repo>` does the same for GitHub. A second link
-  focuses the existing window instead of starting another copy.
-- **Menu bar, notifications, and launch at login**: Cure stays in the menu bar
-  after its window closes and, on macOS, leaves the Dock by default so it lives
-  only in the menu bar. **Settings** can keep the Dock icon visible after
-  closing, hide the menu bar icon, or both; at least one stays enabled so Cure
-  can always be reopened. The tray can reopen the window (Cmd/Ctrl+N), check
-  for updates, update all addons, or quit (Cmd/Ctrl+Q). Update passes and tray
-  checks post desktop notifications, and **Settings** can register Cure to
-  launch hidden at login.
-- **Better discovery**: Browse marks projects that are already installed, project
-  details suggest other addons from the same category, and curated starter
-  packs install a ready-made set for raid, interface, or quality-of-life needs.
-  Installed-list selections can be enabled or disabled in one batch.
-- **Light / dark / system theme**, defaulting to the system appearance.
+Cure covers the full addon lifecycle: discovery, installation, updates, per-character control, and recovery.
+
+### Library and addons
+
+- **Install detection**: finds retail, Classic, and custom flavors such as `_forever_` under the standard WoW locations. Choosing a flavor switches the addon list, characters, and update checks. A folder picker overrides detection, and the choice is remembered.
+- **Per-character switches**: reads and writes `WTF/Account/<account>/<gameVersion>/<name>-<realm>/AddOns.txt` without disturbing other entries. Toggles are locked while WoW is running because the game owns that file.
+- **Metadata and health**: parses each TOC for title, version, author, interface, dependencies, notes, and category, and flags interface mismatches. Settings also reports broken TOCs, folder collisions, untracked addons, orphaned or duplicate libraries, and SavedVariables files over 10 MB.
+- **Dependency awareness**: installs required CurseForge dependencies recursively, skips embedded libraries, flags missing TOC dependencies, and shows required-by relationships. Removing an addon is blocked while another addon still needs it.
+
+### Browse and install
+
+- **Four keyless sources**: search CurseForge, GitHub, Wago, and WoWInterface from one box, or paste a CurseForge URL or slug. CurseForge can also be browsed by category, filtered to the selected game flavor.
+- **Details and releases**: expand a result for screenshots, categories, description, and the latest changelog. Versions lists stable, beta, alpha, older files, and GitHub prereleases.
+- **Starter packs and discovery**: curated raid, interface, and quality-of-life packs, installed badges, and similar-addon suggestions.
+- **Adopt existing addons**: match addons installed by another manager to CurseForge projects using folder fingerprints, so they gain update tracking without being reinstalled.
+- **Offline catalog**: searches, project details, releases, categories, and changelogs are cached for 30 days. Browsing and update checks keep working when a source is unreachable.
+
+### Updates
+
+- **Installed list**: filter by name, sort by name or updates first, and narrow to updates, outdated, or disabled. Checkboxes drive **Update selected**, **Enable selected**, **Disable selected**, and **Update all**.
+- **Provenance and refresh**: Cure records source, project, file or tag, and version in `.cure.json`. Refresh checks the sources and badges newer releases; periodic checks run while Cure is open.
+- **Release channels and policies**: follow stable, beta, or alpha per addon. Choose **auto**, **notify**, **hold**, or **pin** to control automatic and manual updates.
+- **Update preview**: inspect version range, download size, publication date, changelog, and dependency changes before installing.
+- **Auto-update and queueing**: optionally update on launch within each addon's release channel. Changes requested while WoW is running are queued and applied when the game closes.
+
+### Backups and recovery
+
+- **Profiles**: save the selected character's enabled addon set, apply it later, and import or export it as JSON.
+- **Backups**: snapshot and restore the WTF folder, including addon state and SavedVariables.
+- **Checkpoints and rollback**: Cure snapshots exact versions and WTF before updates. Roll back in one click, restore SavedVariables and enabled state, and see which addons were installed after the checkpoint.
+- **SavedVariables explorer**: view account and character sizes per addon, export a zip, import with an automatic WTF backup, and compare two characters or an export.
+
+### Sharing and cloud
+
+- **Shareable packs**: export an addon set as versioned JSON or a short `cure1:` code with exact file IDs, versions, channels, and enabled state. Importing one installs missing addons and saves the set as a profile.
+- **Cloud backup**: sign in with GitHub device flow or a personal token, then back up profiles, preferences, checkpoint metadata, and pack metadata to a private repository. WTF archives and addon files stay local. Every backup is a Git commit with browsable history, and can restore profiles and settings or the recorded addon set. Tokens live in the macOS Keychain or Windows Credential Manager.
+- **Automatic backups**: schedule daily, weekly, or 30-day cloud and/or local WTF backups. Manual backups reset the timer, local archives keep a configurable retention, and cloud automation stores metadata only.
+
+### Desktop integration
+
+- **Menu bar and notifications**: closing the window leaves Cure in the menu bar. The tray reopens the window, checks for updates, updates all addons, or quits. Update results post desktop notifications. Launch at login is available in Settings.
+- **Command line and Cure links**: `cure update --check`, `cure update --all`, and `cure update <folder>` work without the GUI. `cure://install/<slug>` and `cure://install/<owner>/<repo>` open Cure and install an addon; a second link focuses the existing window.
+- **Appearance**: light, dark, or system theme.
 
 ## Screenshots
 
