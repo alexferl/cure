@@ -1,0 +1,40 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-case-conflict
+      - id: check-json
+        exclude: ^frontend/(bindings|package-lock\.json)
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: check-toml
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: destroyed-symlinks
+      - id: end-of-file-fixer
+        exclude: ^frontend/(bindings|node_modules|dist)/
+      - id: fix-byte-order-marker
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        exclude: ^frontend/(bindings|node_modules|dist)/
+      - id: pretty-format-json
+        args: ["--autofix", "--indent=2", "--no-sort-keys"]
+        files: \.json$
+        exclude: ^frontend/(bindings|node_modules|dist)/
+      - id: trailing-whitespace
+        exclude: ^frontend/(bindings|node_modules|dist)/
+
+  - repo: local
+    hooks:
+      - id: frontend-build
+        name: frontend build
+        entry: npm run build --prefix frontend
+        language: system
+        files: ^frontend/src/
+        pass_filenames: false
+
+      - id: go-vet
+        name: go vet
+        entry: go vet ./...
+        language: system
+        pass_filenames: false
