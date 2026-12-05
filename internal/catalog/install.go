@@ -12,11 +12,17 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/alexferl/cure/internal/safepath"
 )
 
 // ErrNoAddonInArchive means the downloaded archive did not contain any addon
 // folder (a directory with a matching .toc).
 var ErrNoAddonInArchive = errors.New("archive contains no addon")
+
+// maxAddonEntryBytes caps a single extracted file so a malicious archive
+// cannot exhaust memory or disk during unpacking.
+const maxAddonEntryBytes = 512 << 20
 
 // Archive is a downloaded addon archive.
 type Archive struct {
@@ -55,17 +61,12 @@ func Download(ctx context.Context, rawURL string) (Archive, error) {
 	if err != nil {
 		return Archive{}, err
 	}
-	name := path.Base(req.URL.Path)
-	if name == "" || name == "." || name == "/" {
-		name = "addon.zip"
-	}
-	dst := filepath.Join(dir, name)
-
-	out, err := os.Create(dst)
+	out, err := os.CreateTemp(dir, "addon-*.zip")
 	if err != nil {
 		_ = os.RemoveAll(dir)
 		return Archive{}, err
 	}
+	dst := out.Name()
 	if _, err := io.Copy(out, resp.Body); err != nil {
 		_ = out.Close()
 		_ = os.RemoveAll(dir)
@@ -110,15 +111,23 @@ func Inspect(archivePath string) ([]AddonDir, error) {
 	byDir := map[string][]found{}
 
 	for _, file := range r.File {
-		dir, name := path.Split(file.Name)
+		clean, ok := safepath.Archive(file.Name)
+		if !ok {
+			continue
+		}
+		dir, name := path.Split(clean)
 		dir = path.Clean(strings.TrimSuffix(dir, "/"))
 		if dir == "." || dir == "" {
 			continue // archives must be rooted in an addon folder
 		}
+		folder := path.Base(dir)
+		if !safepath.Name(folder) {
+			continue
+		}
 		if !strings.EqualFold(path.Ext(name), ".toc") {
 			continue
 		}
-		byDir[path.Base(dir)] = append(byDir[path.Base(dir)], found{
+		byDir[folder] = append(byDir[folder], found{
 			base:  strings.TrimSuffix(name, path.Ext(name)),
 			entry: file,
 		})
@@ -198,6 +207,9 @@ func parseTOCEntry(file *zip.File) (AddonTOC, error) {
 func Extract(archivePath, addonsDir string, folders []string) error {
 	wanted := make(map[string]bool, len(folders))
 	for _, folder := range folders {
+		if !safepath.Name(folder) {
+			return fmt.Errorf("invalid addon folder %q", folder)
+		}
 		wanted[folder] = true
 	}
 
@@ -210,12 +222,22 @@ func Extract(archivePath, addonsDir string, folders []string) error {
 	if err := os.MkdirAll(addonsDir, 0o755); err != nil {
 		return err
 	}
+	dirRoot, err := os.OpenRoot(addonsDir)
+	if err != nil {
+		return err
+	}
+	defer dirRoot.Close()
 
 	// Extract each addon to a temp dir first.
-	staged := make(map[string]string)
+	type stagedAddon struct {
+		dir  string
+		root *os.Root
+	}
+	staged := make(map[string]*stagedAddon)
 	cleanup := func() {
-		for _, dir := range staged {
-			_ = os.RemoveAll(dir)
+		for _, stagedDir := range staged {
+			_ = stagedDir.root.Close()
+			_ = os.RemoveAll(stagedDir.dir)
 		}
 	}
 	defer cleanup()
@@ -227,25 +249,32 @@ func Extract(archivePath, addonsDir string, folders []string) error {
 		}
 		dest, ok := staged[addon]
 		if !ok {
-			if dest, err = os.MkdirTemp(addonsDir, ".cure-"+addon+"-*"); err != nil {
+			dir, err := os.MkdirTemp(addonsDir, ".cure-*")
+			if err != nil {
 				return err
 			}
+			root, err := os.OpenRoot(dir)
+			if err != nil {
+				_ = os.RemoveAll(dir)
+				return err
+			}
+			dest = &stagedAddon{dir: dir, root: root}
 			staged[addon] = dest
 		}
-		if err := extractEntry(file, dest, rel); err != nil {
+		if err := extractEntry(dest.root, file, rel); err != nil {
 			return fmt.Errorf("%s: %w", file.Name, err)
 		}
 	}
 
 	// Swap the staged folders into place.
-	for addon, dir := range staged {
-		target := filepath.Join(addonsDir, addon)
-		if err := os.RemoveAll(target); err != nil && !os.IsNotExist(err) {
+	for addon, stagedDir := range staged {
+		if err := dirRoot.RemoveAll(addon); err != nil {
 			return err
 		}
-		if err := os.Rename(dir, target); err != nil {
+		if err := dirRoot.Rename(filepath.Base(stagedDir.dir), addon); err != nil {
 			return err
 		}
+		_ = stagedDir.root.Close()
 		delete(staged, addon)
 	}
 	return nil
@@ -255,40 +284,37 @@ func Extract(archivePath, addonsDir string, folders []string) error {
 // second return is empty for the folder's root entry. Entries that try to
 // escape the addon folder (../ or absolute paths) are rejected.
 func addonPath(name string, wanted map[string]bool) (string, string, bool) {
-	clean := path.Clean(name)
-	if path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
+	clean, ok := safepath.Archive(name)
+	if !ok {
 		return "", "", false
 	}
 	parts := strings.SplitN(clean, "/", 2)
-	if len(parts) < 1 {
-		return "", "", false
-	}
 	folder := parts[0]
-	if !wanted[folder] {
+	if !safepath.Name(folder) || !wanted[folder] {
 		return "", "", false
 	}
 	if len(parts) == 1 {
 		return folder, "", true
 	}
-	rel := path.Clean(parts[1])
-	if rel == ".." || strings.HasPrefix(rel, "../") {
+	rel := parts[1]
+	if _, ok := safepath.Archive(rel); !ok {
 		return "", "", false
 	}
 	return folder, rel, true
 }
 
-// extractEntry writes a single zip entry, refusing paths that escape the
-// destination directory.
-func extractEntry(file *zip.File, dest, rel string) error {
-	target := filepath.Join(dest, filepath.FromSlash(rel))
-	if !within(dest, target) {
+// extractEntry writes a single zip entry below a staged addon root. os.Root
+// guarantees that the entry cannot escape that directory.
+func extractEntry(root *os.Root, file *zip.File, rel string) error {
+	local := filepath.FromSlash(rel)
+	if !filepath.IsLocal(local) {
 		return fmt.Errorf("unsafe path %q", file.Name)
 	}
 
 	if file.FileInfo().IsDir() {
-		return os.MkdirAll(target, 0o755)
+		return root.MkdirAll(local, 0o755)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(local), 0o755); err != nil {
 		return err
 	}
 
@@ -298,36 +324,40 @@ func extractEntry(file *zip.File, dest, rel string) error {
 	}
 	defer rc.Close()
 
+	if file.UncompressedSize64 > uint64(maxAddonEntryBytes) {
+		return fmt.Errorf("addon entry is too large")
+	}
 	mode := file.Mode().Perm()
 	if mode == 0 {
 		mode = 0o644
 	}
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	out, err := root.OpenFile(local, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(out, rc); err != nil {
+	written, err := io.Copy(out, io.LimitReader(rc, maxAddonEntryBytes+1))
+	if err != nil {
 		_ = out.Close()
 		return err
+	}
+	if written > maxAddonEntryBytes {
+		_ = out.Close()
+		return fmt.Errorf("addon entry is too large")
 	}
 	return out.Close()
 }
 
-// within reports whether target is inside dir.
-func within(dir, target string) bool {
-	relPath, err := filepath.Rel(dir, target)
-	if err != nil {
-		return false
-	}
-	return relPath != ".." && !strings.HasPrefix(relPath, ".."+string(filepath.Separator))
-}
-
 // RemoveAddon deletes an addon folder from the AddOns directory.
 func RemoveAddon(addonsDir, folder string) error {
-	if folder == "" || strings.ContainsAny(folder, `/\`) || folder == "." || folder == ".." {
+	if !safepath.Name(folder) {
 		return fmt.Errorf("invalid addon folder %q", folder)
 	}
-	return os.RemoveAll(filepath.Join(addonsDir, folder))
+	root, err := os.OpenRoot(addonsDir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return root.RemoveAll(folder)
 }
 
 // RemoveAddons deletes several addon folders, collecting errors.

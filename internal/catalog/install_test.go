@@ -155,6 +155,39 @@ func TestExtractSkipsTraversal(t *testing.T) {
 	}
 }
 
+func TestExtractSkipsBackslashTraversal(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "addon.zip")
+	makeZip(t, archive, map[string]string{
+		"Foo/Foo.toc":       "## Title: Foo\n",
+		`Foo/..\escape.txt`: "pwned",
+	})
+
+	addons := filepath.Join(dir, "AddOns")
+	if err := Extract(archive, addons, []string{"Foo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, statErr := os.Stat(filepath.Join(addons, "Foo", "Foo.toc")); statErr != nil {
+		t.Errorf("safe entry missing: %v", statErr)
+	}
+	if _, statErr := os.Stat(filepath.Join(addons, "Foo", `..\escape.txt`)); !os.IsNotExist(statErr) {
+		t.Fatal("backslash path traversal was extracted")
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "escape.txt")); !os.IsNotExist(statErr) {
+		t.Fatal("backslash path traversal escaped the destination")
+	}
+}
+
+func TestExtractRejectsUnsafeFolder(t *testing.T) {
+	archive := filepath.Join(t.TempDir(), "addon.zip")
+	makeZip(t, archive, map[string]string{"Foo/Foo.toc": "## Title: Foo\n"})
+
+	err := Extract(archive, t.TempDir(), []string{"../Foo"})
+	if err == nil || !strings.Contains(err.Error(), "invalid addon folder") {
+		t.Fatalf("err = %v, want invalid-folder error", err)
+	}
+}
+
 func TestRemoveAddon(t *testing.T) {
 	dir := t.TempDir()
 	addon := filepath.Join(dir, "Foo")
