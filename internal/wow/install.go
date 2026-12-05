@@ -116,19 +116,30 @@ func Detect(roots ...string) ([]Install, error) {
 }
 
 // DefaultRoots returns the conventional WoW install locations for the current
-// platform.
+// platform, including the location the Blizzard launcher records so an install
+// on another drive is still found.
 func DefaultRoots() []string {
 	var roots []string
+	// The launcher's own record comes first: it is the only source that knows
+	// about installs outside the conventional folders.
+	if root := strings.TrimSpace(blizzardInstallPath()); root != "" {
+		roots = append(roots, root)
+	}
 	if home, err := os.UserHomeDir(); err == nil {
 		roots = append(roots,
 			filepath.Join(home, "Applications", "World of Warcraft"),
 			filepath.Join(home, "Games", "World of Warcraft"),
 			filepath.Join(home, ".wine", "drive_c", "Program Files (x86)", "World of Warcraft"),
+			filepath.Join(home, "AppData", "Local", "World of Warcraft"),
 		)
 	}
 	roots = append(roots,
 		"/Applications/World of Warcraft",
 		"C:\\Program Files (x86)\\World of Warcraft",
+		"C:\\Program Files\\World of Warcraft",
+		"D:\\Games\\World of Warcraft",
+		"D:\\World of Warcraft",
+		"E:\\Games\\World of Warcraft",
 	)
 	return roots
 }
