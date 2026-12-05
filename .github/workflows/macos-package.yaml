@@ -17,7 +17,7 @@ jobs:
   package:
     name: macos dmg
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Fetch Repository
         uses: actions/checkout@v7
@@ -100,10 +100,11 @@ jobs:
             --apple-id "$APPLE_ID" \
             --team-id "$APPLE_TEAM_ID" \
             --password "$APPLE_APP_PASSWORD"
-          xcrun notarytool submit "bin/Cure.dmg" --keychain-profile "cure-notary" --wait
+          xcrun notarytool submit "bin/Cure.dmg" --keychain-profile "cure-notary" --wait --timeout 60m
           xcrun stapler staple "bin/Cure.dmg"
           xcrun stapler validate "bin/Cure.dmg"
           spctl -a -vv -t install "bin/Cure.dmg"
+          touch "$RUNNER_TEMP/cure-notarized"
 
       - name: Clean up keychain
         if: always() && github.event_name != 'pull_request'
@@ -114,14 +115,18 @@ jobs:
           fi
 
       - name: Summarize signature
+        if: always()
         run: |
-          if [ -f "$RUNNER_TEMP/cure-signed" ]; then
-            echo "Signed with a Developer ID certificate." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/cure-notarized" ]; then
+            echo "Signed with a Developer ID certificate and notarized." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f "$RUNNER_TEMP/cure-signed" ]; then
+            echo "Signed with a Developer ID certificate but not notarized." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Ad-hoc signed. Configure the Apple secrets to sign for distribution." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload DMG
+        if: always() && hashFiles('bin/Cure.dmg') != ''
         uses: actions/upload-artifact@v7
         with:
           name: cure-macos-universal
