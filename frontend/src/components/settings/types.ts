@@ -14,9 +14,11 @@ import type {
   SavedVariablesDiff,
   SavedVariablesDiffEntry,
   SavedVariablesReport,
+  UpdateState,
 } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import type { Info as BackupInfo } from "@/bindings/github.com/alexferl/cure/internal/backup/models"
 import type { Character } from "@/bindings/github.com/alexferl/cure/internal/wow/models"
+import type { CardId, CardStatus } from "./cardStatus"
 
 export type PendingConfirmation = {
   title: string
@@ -40,8 +42,8 @@ export type Props = {
 export type SettingsModel = {
   props: Props
   busy: () => boolean
-  status: () => string
-  statusError: () => boolean
+  // statuses holds one result line per card, keyed by CardId.
+  statuses: Record<CardId, CardStatus>
   pendingConfirm: () => PendingConfirmation | null
   setPendingConfirm: (value: PendingConfirmation | null) => void
   runConfirmation: () => Promise<void>
@@ -65,6 +67,15 @@ export type SettingsModel = {
   launchAtLoginSupported: () => boolean
   toggleLaunchAtLogin: (enabled: boolean) => Promise<void>
 
+  appUpdate: () => UpdateState | null
+  appUpdateAvailable: () => boolean
+  checkingAppUpdate: () => boolean
+  installingAppUpdate: () => boolean
+  refreshAppUpdate: () => Promise<void>
+  checkAppUpdate: () => Promise<void>
+  installAppUpdate: () => void
+  openRelease: (url: string) => Promise<void>
+
   cloud: () => CloudBackupInfo | null
   deviceSignIn: () => GitHubDeviceSignIn | null
   cloudBusy: () => boolean
@@ -72,9 +83,6 @@ export type SettingsModel = {
   setCloudToken: (value: string) => void
   cloudRepo: () => string
   setCloudRepo: (value: string) => void
-  cloudStatus: () => string
-  cloudStatusError: () => boolean
-  cloudStatusTone: () => "info" | "success"
   cloudHistory: () => CloudBackupRevision[]
   cloudHistoryOpen: () => boolean
   cloudHistoryLoading: () => boolean

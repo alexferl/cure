@@ -181,8 +181,11 @@ export function AddonList(props: Props) {
           <EmptyState icon={<SearchIcon />} title={t("addons.noMatches")} />
         </div>
       )}
+      {/* overflow-x-hidden: overflow-y-auto makes the cross axis auto too, so
+          a sub-pixel row rounding would otherwise grow a horizontal scrollbar
+          on the Installed page. Rows always fit their track. */}
       {props.hasInstall && visible().length > 0 && (
-        <ul class="m-0 mx-3 mb-3 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-[var(--glass-hairline)] bg-[var(--glass-card)] p-1.5 shadow-[var(--glass-shadow)] backdrop-blur-xl [--wails-draggable:no-drag]">
+        <ul class="m-0 mx-3 mb-3 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-x-hidden overflow-y-auto rounded-xl border border-[var(--glass-hairline)] bg-[var(--glass-card)] p-1.5 shadow-[var(--glass-shadow)] backdrop-blur-xl [--wails-draggable:no-drag]">
           <For each={visible()}>
             {(addon) => (
               <AddonRow

@@ -4,6 +4,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 
 export function UpdatesCard() {
@@ -66,6 +67,7 @@ export function UpdatesCard() {
             </Select>
           ) : null}
         </Item>
+        <CardStatusLine status={m.statuses.updates} />
       </CardContent>
     </Card>
   )

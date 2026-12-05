@@ -6,6 +6,7 @@ import { Item } from "@/components/ui/item"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCount, useI18n } from "../../i18n"
 import { type BadgeTone, ToneBadge } from "../ToneBadge"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 import { formatBytes } from "./shared"
 
@@ -43,6 +44,7 @@ export function SavedVariablesCard() {
       </CardHeader>
       <CardContent class="flex flex-col gap-2">
         <SavedVariablesList />
+        <CardStatusLine status={m.statuses.savedVariables} />
 
         <div class="mt-1 flex flex-wrap gap-2">
           <Select

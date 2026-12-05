@@ -17,6 +17,8 @@ func runCLI(args []string, stdout, stderr io.Writer) (bool, int) {
 	switch args[0] {
 	case "update":
 		return true, runUpdateCommand(args[1:], stdout, stderr)
+	case "dev":
+		return runDevCommand(args, stdout, stderr)
 	case "help", "--help", "-h":
 		printCLIUsage(stdout)
 		return true, 0
@@ -27,6 +29,21 @@ func runCLI(args []string, stdout, stderr io.Writer) (bool, int) {
 		return false, 0
 	}
 }
+
+// runDevCommand dispatches `cure dev`. Development-only commands live in a
+// separate package compiled with -tags devcmd, so released binaries reject
+// them; devcli.go replaces this seam when that tag is set.
+var runDevCommand = func(args []string, _ io.Writer, stderr io.Writer) (bool, int) {
+	if len(args) > 1 {
+		fmt.Fprintf(stderr, "cure dev: development commands are not in this build\n")
+		return true, 2
+	}
+	return false, 0
+}
+
+// devUsage is the extra help text development builds print after the normal
+// usage. It is empty unless built with -tags devcmd.
+var devUsage = func() string { return "" }
 
 func runUpdateCommand(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("update", flag.ContinueOnError)
@@ -149,7 +166,7 @@ Usage:
 
 cure://install/<slug> links open Cure and install an addon from the catalog.
 cure://install/<owner>/<repo> links install a GitHub addon.
-`)
+`+devUsage())
 }
 
 func printCLIVersion(w io.Writer) {

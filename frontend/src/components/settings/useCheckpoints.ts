@@ -1,11 +1,12 @@
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { CheckpointInfo, CheckpointRestoreResult } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useCount, useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 import { formatDate } from "./shared"
 
-export function useCheckpoints(services: SettingsServices) {
-  const { props, setStatus, setBusy, askConfirmation, refreshLists } = services
+export function useCheckpoints(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, askConfirmation, refreshLists } = services
   const { t } = useI18n()
   const countNoun = useCount()
 

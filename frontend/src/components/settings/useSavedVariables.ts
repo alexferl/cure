@@ -2,11 +2,12 @@ import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { SavedVariablesDiff, SavedVariablesReport } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useCount, useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 import { formatBytes } from "./shared"
 
-export function useSavedVariables(services: SettingsServices) {
-  const { props, setStatus, setBusy, refreshLists } = services
+export function useSavedVariables(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, refreshLists } = services
   const { t } = useI18n()
   const countNoun = useCount()
   const [savedVariables, setSavedVariables] = createSignal<SavedVariablesReport | null>(null)

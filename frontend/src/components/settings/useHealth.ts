@@ -2,10 +2,11 @@ import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { HealthReport } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
-export function useHealth(services: SettingsServices) {
-  const { props, setStatus, setBusy } = services
+export function useHealth(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy } = services
   const { t } = useI18n()
   const [healthReport, setHealthReport] = createSignal<HealthReport | null>(null)
   const [scanningHealth, setScanningHealth] = createSignal(false)

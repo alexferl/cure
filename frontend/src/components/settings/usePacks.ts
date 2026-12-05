@@ -2,10 +2,11 @@ import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { PackImportResult } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
-export function usePacks(services: SettingsServices) {
-  const { props, setStatus, setBusy, refreshLists } = services
+export function usePacks(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, refreshLists } = services
   const { t } = useI18n()
   const [packName, setPackName] = createSignal("")
   const [packCode, setPackCode] = createSignal("")

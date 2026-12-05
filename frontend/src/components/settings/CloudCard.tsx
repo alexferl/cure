@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Item } from "@/components/ui/item"
 import { useI18n } from "../../i18n"
-import { StatusAlert } from "../StatusAlert"
+import { CardStatusLine } from "./CardStatusLine"
 import { CloudSignedIn } from "./CloudSignedIn"
 import { useSettings } from "./context"
 
@@ -46,17 +46,7 @@ export function CloudCard() {
           </Match>
         </ControlSwitch>
 
-        {m.cloudStatus() && (
-          <StatusAlert
-            message={m.cloudStatus()}
-            error={m.cloudStatusError()}
-            tone={m.cloudStatusTone()}
-            class="mt-2.5"
-            onCopy={
-              m.cloudStatusError() ? () => m.copyCloudText(m.cloudStatus(), t("common.labels.message")) : undefined
-            }
-          />
-        )}
+        <CardStatusLine status={m.statuses.cloud} />
       </CardContent>
     </Card>
   )

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item } from "@/components/ui/item"
 import { useCount, useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 import { formatBytes } from "./shared"
 
@@ -84,6 +85,7 @@ export function HealthCard() {
               </div>
             )
           })}
+        <CardStatusLine status={m.statuses.health} />
       </CardContent>
     </Card>
   )

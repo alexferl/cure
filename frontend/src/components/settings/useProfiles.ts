@@ -1,10 +1,11 @@
 import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { useCount, useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
-export function useProfiles(services: SettingsServices) {
-  const { props, setStatus, setBusy, askConfirmation, refreshLists } = services
+export function useProfiles(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, askConfirmation, refreshLists } = services
   const { t } = useI18n()
   const countNoun = useCount()
   const [profileName, setProfileName] = createSignal("")

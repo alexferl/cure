@@ -258,3 +258,20 @@ export const versionFile = {
   publishedAt: "2026-01-01T00:00:00Z",
   prerelease: false,
 }
+
+export const appUpdate = {
+  currentVersion: "0.1.0",
+  latestVersion: "0.2.0",
+  latestName: "Cure 0.2.0",
+  latestUrl: "https://github.com/alexferl/cure/releases/tag/v0.2.0",
+  notes: "## Changelog\n\n- Fixed the thing\n- Added another thing",
+  publishedAt: "2026-12-01T00:00:00Z",
+  prerelease: false,
+  updateAvailable: true,
+  downloadSize: 18 * 1024 * 1024,
+  checkedAt: "2026-12-04T12:00:00Z",
+  dryRun: false,
+  error: "",
+  downloading: false,
+  installing: false,
+}

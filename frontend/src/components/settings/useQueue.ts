@@ -1,10 +1,11 @@
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { QueuedApplyResult } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
-export function useQueue(services: SettingsServices) {
-  const { props, setStatus, setBusy, refreshLists } = services
+export function useQueue(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, refreshLists } = services
   const { t } = useI18n()
 
   async function applyQueue() {

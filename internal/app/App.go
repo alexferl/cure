@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
 	"github.com/alexferl/cure/internal/catalog"
+	"github.com/alexferl/cure/internal/updater"
 	"github.com/alexferl/cure/internal/wow"
 )
 
@@ -24,6 +25,12 @@ type App struct {
 	ctx      context.Context
 	install  *wow.Install
 	notifier *notifications.NotificationService
+
+	// updateMu guards the updater handle; updating keeps one install at a
+	// time.
+	updateMu sync.Mutex
+	updater  *updater.Updater
+	updating sync.Mutex
 
 	// tokenStore holds the GitHub OAuth token. It is nil in normal builds and
 	// tests can substitute an in-memory store.

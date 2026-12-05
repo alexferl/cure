@@ -1,10 +1,11 @@
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 import { formatBytes } from "./shared"
 
-export function useBackups(services: SettingsServices) {
-  const { props, setStatus, setBusy, askConfirmation, refreshLists } = services
+export function useBackups(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props, setBusy, askConfirmation, refreshLists } = services
   const { t } = useI18n()
 
   async function createBackup() {

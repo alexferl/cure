@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Info } from "@lucide/solid"
+import { CircleAlert, CircleCheck, Info, X } from "@lucide/solid"
 import { createSignal, Match, onCleanup, Switch } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
@@ -13,6 +13,7 @@ type Props = {
   tone?: StatusTone
   class?: string
   onCopy?: () => void
+  onDismiss?: () => void
 }
 
 function alertVariant(error: boolean | undefined, tone: StatusTone): "default" | "destructive" | "success" {
@@ -46,11 +47,14 @@ export function StatusAlert(props: Props) {
   }
 
   const canCopy = () => props.onCopy !== undefined || props.error
+  // The Alert variant reserves room for a single action; copying and
+  // dismissing need two, so widen it or the message slides underneath.
+  const twoActions = () => canCopy() && props.onDismiss !== undefined
 
   return (
     <Alert
       variant={alertVariant(props.error, props.tone ?? "info")}
-      class={props.class}
+      class={twoActions() ? `${props.class ?? ""} pr-26` : props.class}
       role="status"
       aria-live="polite"
       aria-atomic="true"
@@ -67,11 +71,24 @@ export function StatusAlert(props: Props) {
         </Match>
       </Switch>
       <AlertDescription class={props.error ? "text-destructive/90" : undefined}>{props.message}</AlertDescription>
-      {canCopy() && (
-        <AlertAction>
-          <Button variant="ghost" size="xs" onClick={copy} class="text-foreground">
-            {copied() ? t("common.copiedShort") : t("common.copy")}
-          </Button>
+      {(canCopy() || props.onDismiss) && (
+        <AlertAction class="flex items-center gap-1">
+          {canCopy() && (
+            <Button variant="ghost" size="xs" onClick={copy} class="text-foreground">
+              {copied() ? t("common.copiedShort") : t("common.copy")}
+            </Button>
+          )}
+          {props.onDismiss && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={props.onDismiss}
+              aria-label={t("common.dismiss")}
+              class="text-foreground"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
         </AlertAction>
       )}
     </Alert>

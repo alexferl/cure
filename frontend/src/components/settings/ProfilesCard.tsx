@@ -5,6 +5,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Item } from "@/components/ui/item"
 import { useCount, useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 import { formatDate } from "./shared"
 
@@ -93,6 +94,7 @@ export function ProfilesCard() {
             </For>
           </ul>
         )}
+        <CardStatusLine status={m.statuses.profiles} />
       </CardContent>
     </Card>
   )

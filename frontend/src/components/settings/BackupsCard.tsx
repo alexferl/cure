@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item } from "@/components/ui/item"
 import { useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 import { formatBytes, formatDate } from "./shared"
 
@@ -54,6 +55,7 @@ export function BackupsCard() {
             </For>
           </ul>
         )}
+        <CardStatusLine status={m.statuses.backups} />
       </CardContent>
     </Card>
   )

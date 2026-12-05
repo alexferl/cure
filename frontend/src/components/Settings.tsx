@@ -13,13 +13,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useI18n } from "../i18n"
-import { StatusAlert } from "./StatusAlert"
 import { AppearanceCard } from "./settings/AppearanceCard"
 import { ApplicationCard } from "./settings/ApplicationCard"
 import { AutoBackupCard } from "./settings/AutoBackupCard"
 import { BackupsCard } from "./settings/BackupsCard"
 import { CheckpointsCard } from "./settings/CheckpointsCard"
 import { CloudCard } from "./settings/CloudCard"
+import { createCards } from "./settings/cardStatus"
 import { SettingsContext } from "./settings/context"
 import { HealthCard } from "./settings/HealthCard"
 import { PacksCard } from "./settings/PacksCard"
@@ -29,6 +29,7 @@ import { SavedVariablesCard } from "./settings/SavedVariablesCard"
 import type { SettingsServices } from "./settings/services"
 import type { PendingConfirmation, Props, SettingsModel } from "./settings/types"
 import { UpdatesCard } from "./settings/UpdatesCard"
+import { useAppUpdate } from "./settings/useAppUpdate"
 import { useAutoBackup } from "./settings/useAutoBackup"
 import { useBackups } from "./settings/useBackups"
 import { useCheckpoints } from "./settings/useCheckpoints"
@@ -48,17 +49,13 @@ export function Settings(props: Props) {
   const [profiles, setProfiles] = createSignal<ProfileInfo[]>([])
   const [checkpoints, setCheckpoints] = createSignal<CheckpointInfo[]>([])
   const [queued, setQueued] = createSignal<QueuedChange[]>([])
-  const [status, setStatusMessage] = createSignal("")
-  const [statusError, setStatusError] = createSignal(false)
-  const [statusTone, setStatusTone] = createSignal<"info" | "success">("info")
   const [busy, setBusy] = createSignal(false)
   const [pendingConfirm, setPendingConfirm] = createSignal<PendingConfirmation | null>(null)
 
-  function setStatus(message: string, isError = false, tone: "info" | "success" = "info") {
-    setStatusMessage(message)
-    setStatusError(isError)
-    setStatusTone(isError ? "info" : tone)
-  }
+  // Each card owns the result line for the actions it hosts. A card's hook
+  // receives that card's setter, so a result can never appear on another
+  // card, however long the page gets.
+  const cards = createCards()
 
   function askConfirmation(confirmation: PendingConfirmation) {
     setPendingConfirm(confirmation)
@@ -71,6 +68,8 @@ export function Settings(props: Props) {
     await confirmation.run()
   }
 
+  // refreshLists backs every card's list, so a failure is reported on each
+  // card still waiting for its data rather than in one place.
   async function refreshLists() {
     try {
       const [backupList, profileList, checkpointList, queueList] = await Promise.all([
@@ -84,30 +83,34 @@ export function Settings(props: Props) {
       setCheckpoints(checkpointList ?? [])
       setQueued(queueList ?? [])
     } catch (err) {
-      setStatus(String(err), true)
+      for (const card of [cards.backups, cards.profiles, cards.checkpoints, cards.queued]) {
+        card.set(String(err), true)
+      }
     }
   }
 
-  const services: SettingsServices = { props, setStatus, setBusy, askConfirmation, refreshLists }
+  const services: SettingsServices = { props, setBusy, askConfirmation, refreshLists }
 
-  const settingsToggles = useSettingsToggles(services)
-  const packApi = usePacks(services)
-  const cloudState = useCloudState()
+  const settingsToggles = useSettingsToggles(services, cards.application.set)
+  const appUpdateApi = useAppUpdate(services, cards.application.set)
+  const packApi = usePacks(services, cards.packs.set)
+  const cloudState = useCloudState(cards.cloud)
   const cloudAuth = useCloudAuth(cloudState)
   const cloudBackupsApi = useCloudBackups(services, cloudState, packApi)
-  const autoBackupApi = useAutoBackup(services, cloudState)
-  const healthApi = useHealth(services)
-  const savedApi = useSavedVariables(services)
-  const queueApi = useQueue(services)
-  const checkpointApi = useCheckpoints(services)
-  const backupApi = useBackups(services)
-  const profileApi = useProfiles(services)
+  const autoBackupApi = useAutoBackup(services, cards.autoBackup.set, cloudState)
+  const healthApi = useHealth(services, cards.health.set)
+  const savedApi = useSavedVariables(services, cards.savedVariables.set)
+  const queueApi = useQueue(services, cards.queued.set)
+  const checkpointApi = useCheckpoints(services, cards.checkpoints.set)
+  const backupApi = useBackups(services, cards.backups.set)
+  const profileApi = useProfiles(services, cards.profiles.set)
 
   onSettled(() => {
     void refreshLists()
     void settingsToggles.refreshLaunchAtLogin()
     void cloudState.refreshCloud()
     void autoBackupApi.refreshAutoBackup()
+    void appUpdateApi.refreshAppUpdate()
   })
 
   // The install can finish loading after Settings mounts, and switching
@@ -137,12 +140,11 @@ export function Settings(props: Props) {
   const model: SettingsModel = {
     props,
     busy,
-    status,
-    statusError,
     pendingConfirm,
     setPendingConfirm,
     runConfirmation,
     ...settingsToggles,
+    ...appUpdateApi,
     ...cloudState,
     ...cloudAuth,
     ...cloudBackupsApi,
@@ -158,12 +160,13 @@ export function Settings(props: Props) {
     profiles,
     checkpoints,
     queued,
+    statuses: cards,
   }
 
   return (
     <SettingsContext value={model}>
       <div class="min-h-0 flex-1 overflow-y-auto [--wails-draggable:no-drag]">
-        <div class="mx-auto flex w-full max-w-[840px] flex-col gap-4 px-5 pt-2 pb-7 *:shrink-0">
+        <div class="mx-auto flex w-full max-w-[840px] flex-col gap-4 px-5 pt-2 pb-10 *:shrink-0">
           <ApplicationCard />
           <UpdatesCard />
           <QueuedCard />
@@ -176,8 +179,6 @@ export function Settings(props: Props) {
           <HealthCard />
           <PacksCard />
           <AppearanceCard />
-
-          {status() && <StatusAlert message={status()} error={statusError()} tone={statusTone()} />}
         </div>
 
         <Dialog

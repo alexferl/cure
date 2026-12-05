@@ -18,6 +18,7 @@ type Props = {
   character: Character | null
   tab: Tab
   busy: boolean
+  cureUpdate: boolean
   onTab: (tab: Tab) => void
   onCharacter: (char: Character) => void
   onSelectInstall: (install: InstallInfo) => void
@@ -31,7 +32,7 @@ export function Sidebar(props: Props) {
   const { t } = useI18n()
 
   return (
-    <aside class="sidebar-glass flex flex-col overflow-y-auto border-r border-[var(--glass-hairline)] px-3 pb-4 [--wails-draggable:drag]">
+    <aside class="sidebar-glass col-start-1 row-span-2 flex flex-col overflow-y-auto border-r border-[var(--glass-hairline)] px-3 pb-4 [--wails-draggable:drag]">
       <div class="flex h-[52px] flex-none items-center gap-2 pl-[72px]">
         <BrandMark class="size-[22px] flex-none rounded-[6px] shadow-[0_1px_2px_oklch(0.2_0.05_260/0.3)]" />
         <span class="text-[13px] font-semibold tracking-[-0.01em]">Cure</span>
@@ -147,12 +148,19 @@ export function Sidebar(props: Props) {
       <div class="mt-auto border-t border-[var(--glass-hairline)] pt-3 [--wails-draggable:no-drag]">
         <Button
           variant={props.tab === "settings" ? "secondary" : "ghost"}
-          class="w-full justify-start"
+          class="relative w-full justify-start"
           onClick={() => props.onTab("settings")}
           aria-current={props.tab === "settings" ? "page" : undefined}
         >
           <SettingsIcon class="flex-none" size={15} aria-hidden="true" />
           {t("nav.settings")}
+          {props.cureUpdate && (
+            <span
+              class="ml-auto size-1.5 flex-none rounded-full bg-[var(--primary)] shadow-[0_0_0_2px_var(--glass-card)]"
+              aria-label={t("nav.updateAvailable")}
+              role="img"
+            />
+          )}
         </Button>
       </div>
     </aside>
