@@ -14,7 +14,9 @@ import (
 )
 
 // withAppUpdateServer points the updater at a fake GitHub releases listing
-// for version with a darwin installer asset.
+// for version with a darwin installer asset. The client is pinned to darwin
+// so the fixture behaves the same on every platform; installer selection by
+// platform is covered by the updater package's own tests.
 func withAppUpdateServer(t *testing.T, version string) {
 	t.Helper()
 	var srvURL string
@@ -37,6 +39,14 @@ func withAppUpdateServer(t *testing.T, version string) {
 	old := updater.GitHubAPI
 	updater.GitHubAPI = server.URL
 	t.Cleanup(func() { updater.GitHubAPI = old })
+
+	oldUpdater := newAppUpdater
+	newAppUpdater = func(current string) *updater.Updater {
+		u := updater.New(current)
+		u.Client().Platform = "darwin"
+		return u
+	}
+	t.Cleanup(func() { newAppUpdater = oldUpdater })
 }
 
 func TestCheckAppUpdateReportsNewerRelease(t *testing.T) {
@@ -110,14 +120,6 @@ func TestInstallAppUpdateRunsInstaller(t *testing.T) {
 	Version = "0.1.0"
 	t.Cleanup(func() { Version = oldVersion })
 
-	oldUpdater := newAppUpdater
-	newAppUpdater = func(current string) *updater.Updater {
-		u := updater.New(current)
-		u.Client().Platform = "darwin"
-		return u
-	}
-	t.Cleanup(func() { newAppUpdater = oldUpdater })
-
 	var installed string
 	oldInstaller := updater.Installer
 	updater.Installer = func(path string) error {
@@ -154,14 +156,6 @@ func TestInstallAppUpdateNoNewerRelease(t *testing.T) {
 	oldVersion := Version
 	Version = "0.1.0"
 	t.Cleanup(func() { Version = oldVersion })
-
-	oldUpdater := newAppUpdater
-	newAppUpdater = func(current string) *updater.Updater {
-		u := updater.New(current)
-		u.Client().Platform = "darwin"
-		return u
-	}
-	t.Cleanup(func() { newAppUpdater = oldUpdater })
 
 	app := &App{}
 	if _, err := app.CheckAppUpdate(); err != nil {
