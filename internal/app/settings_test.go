@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -65,16 +66,20 @@ func TestSettingsRoundTrip(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 
 	app := &App{}
+	// The Dock only counts as a way back on macOS; elsewhere the tray icon
+	// must stay on, so the fixtures differ per platform.
 	want := Settings{
 		AutoUpdate:           true,
 		PeriodicChecks:       false,
 		CheckIntervalMinutes: 60,
-		ShowDockIcon:         true,
-		ShowMenuBarIcon:      false,
+		ShowMenuBarIcon:      runtime.GOOS != "darwin",
 	}
+	want.ShowDockIcon = runtime.GOOS == "darwin"
 	if err := app.SaveSettings(want); err != nil {
 		t.Fatal(err)
 	}
+	// GetSettings reports the running platform alongside the stored choices.
+	want.Platform = runtime.GOOS
 	if got := app.GetSettings(); got != want {
 		t.Errorf("settings = %+v, want %+v", got, want)
 	}

@@ -85,7 +85,7 @@ func parseCloudSettings(data json.RawMessage) (Settings, bool, error) {
 			settings.PeriodicChecks = false
 		}
 	}
-	if !settings.ShowDockIcon && !settings.ShowMenuBarIcon {
+	if !hasReopenPath(settings) {
 		settings.ShowMenuBarIcon = true
 	}
 	return settings, true, nil

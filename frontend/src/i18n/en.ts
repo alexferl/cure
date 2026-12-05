@@ -342,9 +342,12 @@ export const en = {
       description: "Cure can stay in the menu bar, and closing its window hides it instead of quitting.",
       launchAtLogin: "Launch at login",
       launchAtLoginOn: "Start Cure hidden in the menu bar when you log in.",
+      launchAtLoginOnTray: "Start Cure hidden in the system tray when you log in.",
       launchAtLoginOff: "Launch at login is not available on this platform.",
       showMenuBar: "Show menu bar icon",
       showMenuBarHint: "Keep Cure in the menu bar so it can be reopened after its window closes.",
+      showTray: "Show system tray icon",
+      showTrayHint: "Keep Cure in the system tray so it can be reopened after its window closes.",
       keepDock: "Keep Dock icon",
       keepDockHint:
         "Leave Cure in the Dock when its window is closed. With this off, closing the window leaves Cure in the menu bar only. Cure always keeps at least one icon so it can be reopened.",

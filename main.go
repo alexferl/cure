@@ -157,10 +157,11 @@ func setDockVisible(updates chan<- bool, visible bool) {
 
 // applyUISettings applies menu-bar and Dock preferences. windowVisible keeps
 // the Dock icon while the window is open even when the user chose to hide it
-// after closing.
+// after closing. The Dock only exists on macOS, so elsewhere the tray icon is
+// the only way back and stays visible regardless of the preference.
 func applyUISettings(settings cureapp.Settings, window *application.WebviewWindow, tray *application.SystemTray, dockUpdates chan<- bool, windowVisible bool) {
 	if tray != nil {
-		if settings.ShowMenuBarIcon {
+		if settings.ShowMenuBarIcon || runtime.GOOS != "darwin" {
 			tray.Show()
 		} else {
 			tray.Hide()
