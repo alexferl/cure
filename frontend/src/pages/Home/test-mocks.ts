@@ -17,6 +17,7 @@ export function createAppMock() {
   return {
     App: {
       GetInstall: vi.fn(async () => install),
+      GetVersion: vi.fn(async () => "0.1.0"),
       GetGameRunning: vi.fn(async () => false),
       FrontendReady: vi.fn(async () => null),
       GetLaunchAtLogin: vi.fn(async () => false),

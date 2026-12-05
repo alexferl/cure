@@ -31,6 +31,7 @@ export type Props = {
   character: Character | null
   characters: Character[]
   settings: AppSettings | null
+  version: string
   gameRunning: boolean
   onSettingsChange: (settings: AppSettings) => void
   onApplied: () => void | Promise<void>

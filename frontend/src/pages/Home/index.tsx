@@ -55,6 +55,7 @@ export function Home() {
     setPolicy,
     settings,
     setSettings,
+    version,
     selectCharacter,
     selectInstall,
     chooseInstall,
@@ -166,6 +167,7 @@ export function Home() {
               character={character()}
               characters={characters()}
               settings={settings()}
+              version={version()}
               onSettingsChange={setSettings}
               gameRunning={gameRunning()}
               onApplied={async () => {

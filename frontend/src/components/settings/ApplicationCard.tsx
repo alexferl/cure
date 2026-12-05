@@ -58,6 +58,17 @@ export function ApplicationCard() {
             <ItemDescription>{t("settings.application.keepDockHint")}</ItemDescription>
           </ItemContent>
         </Item>
+
+        <Item variant="muted">
+          <ItemContent>
+            <ItemTitle>{t("settings.application.version")}</ItemTitle>
+            <ItemDescription>
+              {m.props.version
+                ? t("settings.application.versionValue", { version: m.props.version })
+                : t("settings.application.versionDev")}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
       </CardContent>
     </Card>
   )
