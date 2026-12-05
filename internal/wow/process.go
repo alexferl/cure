@@ -6,10 +6,14 @@ import (
 	"strings"
 )
 
+// command builds the process-listing command. The platform files adjust it so
+// helper processes never flash a console window.
+var command = exec.Command
+
 // processList returns the output of a process listing command. It is a
 // variable so tests can substitute canned output.
 var processList = func(name string, args ...string) string {
-	out, err := exec.Command(name, args...).Output()
+	out, err := command(name, args...).Output()
 	if err != nil {
 		return ""
 	}

@@ -247,6 +247,7 @@ export function createAppMock() {
         checkIntervalMinutes: 180,
         showDockIcon: false,
         showMenuBarIcon: true,
+        platform: "darwin",
       })),
       SaveSettings: vi.fn(async () => undefined),
       AutoUpdateAddons: vi.fn(async () => ({

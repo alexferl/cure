@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -75,6 +76,8 @@ func TestSettingsRoundTrip(t *testing.T) {
 	if err := app.SaveSettings(want); err != nil {
 		t.Fatal(err)
 	}
+	// GetSettings reports the running platform alongside the stored choices.
+	want.Platform = runtime.GOOS
 	if got := app.GetSettings(); got != want {
 		t.Errorf("settings = %+v, want %+v", got, want)
 	}

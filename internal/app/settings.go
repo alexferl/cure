@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 const (
@@ -23,10 +24,13 @@ type Settings struct {
 	// CheckIntervalMinutes is how often periodic checks run.
 	CheckIntervalMinutes int `json:"checkIntervalMinutes"`
 	// ShowDockIcon keeps the app in the Dock after its window closes. It is
-	// off by default, so closing the window leaves Cure menu-bar-only.
+	// macOS-only: Windows has no Dock, and its tray icon is the only way back.
 	ShowDockIcon bool `json:"showDockIcon"`
 	// ShowMenuBarIcon shows the system tray icon.
 	ShowMenuBarIcon bool `json:"showMenuBarIcon"`
+	// Platform is the OS the settings came from (runtime.GOOS), so the UI can
+	// offer only the options this platform has.
+	Platform string `json:"platform"`
 }
 
 // settingsFile distinguishes missing keys from zero values, so existing
@@ -64,6 +68,12 @@ func (a *App) GetSettings() Settings {
 
 func loadSettings() Settings {
 	settings := defaultSettings()
+	settings.Platform = runtime.GOOS
+	// Windows has no Dock, so the Dock preference is meaningless there and must
+	// not stand in for the tray icon when validating.
+	if settings.Platform != "darwin" {
+		settings.ShowDockIcon = false
+	}
 	path := settingsPath()
 	if path == "" {
 		return settings
@@ -76,7 +86,11 @@ func loadSettings() Settings {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return settings
 	}
-	return applySettingsFile(settings, file)
+	settings = applySettingsFile(settings, file)
+	if settings.Platform != "darwin" {
+		settings.ShowDockIcon = false
+	}
+	return settings
 }
 
 // decodeSettings parses settings data, using defaults for missing fields. It
@@ -115,7 +129,7 @@ func (a *App) SaveSettings(settings Settings) error {
 		}
 		settings.CheckIntervalMinutes = defaultCheckIntervalMinutes
 	}
-	if !settings.ShowDockIcon && !settings.ShowMenuBarIcon {
+	if !hasReopenPath(settings) {
 		return fmt.Errorf("keep the Dock icon or menu bar icon enabled so Cure can be reopened")
 	}
 	if err := writeSettings(settings); err != nil {
@@ -132,6 +146,15 @@ func (a *App) SaveSettings(settings Settings) error {
 
 func validCheckInterval(minutes int) bool {
 	return minutes >= minCheckIntervalMinutes && minutes <= maxCheckIntervalMinutes
+}
+
+// hasReopenPath reports whether some icon survives closing the window. The
+// Dock only exists on macOS; everywhere else the tray icon is the way back.
+func hasReopenPath(settings Settings) bool {
+	if runtime.GOOS == "darwin" && settings.ShowDockIcon {
+		return true
+	}
+	return settings.ShowMenuBarIcon
 }
 
 func writeSettings(settings Settings) error {

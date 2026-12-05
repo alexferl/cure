@@ -108,6 +108,7 @@ describe("Home", () => {
         checkIntervalMinutes: 180,
         showDockIcon: true,
         showMenuBarIcon: false,
+        platform: "darwin",
       })
     })
     await waitFor(() => expect(screen.getByLabelText("Keep Dock icon")).toBeChecked())
@@ -131,6 +132,7 @@ describe("Home", () => {
         checkIntervalMinutes: 180,
         showDockIcon: false,
         showMenuBarIcon: true,
+        platform: "darwin",
       })
     })
     await waitFor(() => expect(toggle).toBeChecked())
@@ -168,6 +170,7 @@ describe("Home", () => {
         checkIntervalMinutes: 180,
         showDockIcon: false,
         showMenuBarIcon: true,
+        platform: "darwin",
       })
     })
     await waitFor(() => expect(screen.getByLabelText("Check for updates periodically")).not.toBeChecked())
@@ -184,6 +187,7 @@ describe("Home", () => {
         checkIntervalMinutes: 60,
         showDockIcon: false,
         showMenuBarIcon: true,
+        platform: "darwin",
       })
     })
   })

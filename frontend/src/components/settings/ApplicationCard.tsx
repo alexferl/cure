@@ -20,6 +20,17 @@ export function ApplicationCard() {
     return t("settings.application.versionValue", { version: m.props.version })
   }
 
+  // The Dock is a macOS concept. Windows has no Dock, and its tray icon is the
+  // only way back to a closed window, so the row would be meaningless there.
+  const isMac = () => (m.props.settings?.platform ?? "darwin") === "darwin"
+  const menuBarLabel = () => (isMac() ? t("settings.application.showMenuBar") : t("settings.application.showTray"))
+  const menuBarHint = () =>
+    isMac() ? t("settings.application.showMenuBarHint") : t("settings.application.showTrayHint")
+  function launchAtLoginHint(): string {
+    if (!m.launchAtLoginSupported()) return t("settings.application.launchAtLoginOff")
+    return isMac() ? t("settings.application.launchAtLoginOn") : t("settings.application.launchAtLoginOnTray")
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -37,11 +48,7 @@ export function ApplicationCard() {
           />
           <ItemContent>
             <ItemTitle>{t("settings.application.launchAtLogin")}</ItemTitle>
-            <ItemDescription>
-              {m.launchAtLoginSupported()
-                ? t("settings.application.launchAtLoginOn")
-                : t("settings.application.launchAtLoginOff")}
-            </ItemDescription>
+            <ItemDescription>{launchAtLoginHint()}</ItemDescription>
           </ItemContent>
         </Item>
 
@@ -49,27 +56,29 @@ export function ApplicationCard() {
           <Switch
             checked={m.showMenuBarIcon()}
             onCheckedChange={m.toggleShowMenuBarIcon}
-            aria-label={t("settings.application.showMenuBar")}
+            aria-label={menuBarLabel()}
             disabled={!m.props.settings || m.savingSettings()}
           />
           <ItemContent>
-            <ItemTitle>{t("settings.application.showMenuBar")}</ItemTitle>
-            <ItemDescription>{t("settings.application.showMenuBarHint")}</ItemDescription>
+            <ItemTitle>{menuBarLabel()}</ItemTitle>
+            <ItemDescription>{menuBarHint()}</ItemDescription>
           </ItemContent>
         </Item>
 
-        <Item variant="muted">
-          <Switch
-            checked={m.showDockIcon()}
-            onCheckedChange={m.toggleShowDockIcon}
-            aria-label={t("settings.application.keepDock")}
-            disabled={!m.props.settings || m.savingSettings()}
-          />
-          <ItemContent>
-            <ItemTitle>{t("settings.application.keepDock")}</ItemTitle>
-            <ItemDescription>{t("settings.application.keepDockHint")}</ItemDescription>
-          </ItemContent>
-        </Item>
+        <Show when={isMac()}>
+          <Item variant="muted">
+            <Switch
+              checked={m.showDockIcon()}
+              onCheckedChange={m.toggleShowDockIcon}
+              aria-label={t("settings.application.keepDock")}
+              disabled={!m.props.settings || m.savingSettings()}
+            />
+            <ItemContent>
+              <ItemTitle>{t("settings.application.keepDock")}</ItemTitle>
+              <ItemDescription>{t("settings.application.keepDockHint")}</ItemDescription>
+            </ItemContent>
+          </Item>
+        </Show>
 
         <Item variant={m.appUpdateAvailable() ? "outline" : "muted"}>
           <ItemContent>

@@ -154,6 +154,7 @@ describe("Home", () => {
       checkIntervalMinutes: 180,
       showDockIcon: false,
       showMenuBarIcon: true,
+      platform: "darwin",
     })
     vi.mocked(AppService.AutoUpdateAddons).mockResolvedValueOnce({
       skipped: false,
