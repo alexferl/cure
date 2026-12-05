@@ -58,6 +58,10 @@ jobs:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The notes step reads CHANGELOG.md, so the repository must be present.
+      - name: Fetch Repository
+        uses: actions/checkout@v7
+
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
