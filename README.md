@@ -7,7 +7,7 @@ The frontend uses [Solid UI](https://www.solid-ui.com) with Tailwind CSS 4,
 
 Cure detects your WoW installs, lists the addons in `Interface/AddOns`, reads
 TOC metadata, and toggles addons per character. It can install addons from
-CurseForge, GitHub, Wago, and WoWInterface and remove them again.
+several keyless sources and remove them again.
 
 [![Cure's Installed tab, with the addon list and detail panel](docs/screenshots/installed-light.png)](docs/screenshots/installed-light.png)
 
@@ -20,14 +20,14 @@ Cure covers the full addon lifecycle: discovery, installation, updates, per-char
 - **Install detection**: finds retail, Classic, and custom flavors such as `_forever_` under the standard WoW locations. Choosing a flavor switches the addon list, characters, and update checks. A folder picker overrides detection, and the choice is remembered.
 - **Per-character switches**: reads and writes `WTF/Account/<account>/<gameVersion>/<name>-<realm>/AddOns.txt` without disturbing other entries. Toggles are locked while WoW is running because the game owns that file.
 - **Metadata and health**: parses each TOC for title, version, author, interface, dependencies, notes, and category, and flags interface mismatches. Settings also reports broken TOCs, folder collisions, untracked addons, orphaned or duplicate libraries, and SavedVariables files over 10 MB.
-- **Dependency awareness**: installs required CurseForge dependencies recursively, skips embedded libraries, flags missing TOC dependencies, and shows required-by relationships. Removing an addon is blocked while another addon still needs it.
+- **Dependency awareness**: installs required catalog dependencies recursively, skips embedded libraries, flags missing TOC dependencies, and shows required-by relationships. Removing an addon is blocked while another addon still needs it.
 
 ### Browse and install
 
-- **Four keyless sources**: search CurseForge, GitHub, Wago, and WoWInterface from one box, or paste a CurseForge URL or slug. CurseForge can also be browsed by category, filtered to the selected game flavor.
+- **Four keyless sources**: search four addon sources from one box, or paste a supported addon URL or slug. The primary catalog can also be browsed by category, filtered to the selected game flavor.
 - **Details and releases**: expand a result for screenshots, categories, description, and the latest changelog. Versions lists stable, beta, alpha, older files, and GitHub prereleases.
 - **Starter packs and discovery**: curated raid, interface, and quality-of-life packs, installed badges, and similar-addon suggestions.
-- **Adopt existing addons**: match addons installed by another manager to CurseForge projects using folder fingerprints, so they gain update tracking without being reinstalled.
+- **Adopt existing addons**: match addons installed by another manager to catalog projects using folder fingerprints, so they gain update tracking without being reinstalled.
 - **Offline catalog**: searches, project details, releases, categories, and changelogs are cached for 30 days. Browsing and update checks keep working when a source is unreachable.
 
 ### Updates
@@ -71,7 +71,7 @@ The addon list and detail panel, with updates, policies, and per-character switc
 
 ### Browse
 
-Search CurseForge, GitHub, Wago, and WoWInterface at once. Installed projects are marked, and every result can be installed without leaving Cure.
+Search all four sources at once. Installed projects are marked, and every result can be installed without leaving Cure.
 
 | Search results, light | Search results, dark |
 | --- | --- |
@@ -113,16 +113,20 @@ Cure uses four keyless sources:
 
 | Source | Metadata | Downloads |
 | --- | --- | --- |
-| CurseForge | [api.curse.tools](https://api.curse.tools), a keyless public mirror of the official v1 API (no API key or CurseForge app needed) | the `downloadUrl` the API returns (Forge CDN) |
+| CurseForge | [api.curse.tools](https://api.curse.tools), a keyless public mirror of the official v1 API (no API key or separate launcher needed) | the `downloadUrl` the API returns |
 | GitHub | GitHub REST API (`topic:wow-addon` search, releases) | release zip assets, including prereleases and pinned tags |
 | Wago | [addons.wago.io](https://addons.wago.io), whose Inertia page data is read directly; search is flavor-aware and release lists cover stable, beta, and alpha | Wago's signed release download links |
 | WoWInterface | [wowinterface.com](https://www.wowinterface.com) search and addon pages, including the file's compatibility list | the current file served by the WoWInterface CDN |
 
-The CurseForge client lives in `internal/catalog/cf_client.go`. `CURE_CF_API`
+The primary catalog client lives in `internal/catalog/cf_client.go`. `CURE_CF_API`
 overrides the base URL, and `CURE_CF_MIRRORS` is a comma-separated list of
 fallback base URLs tried in order when the primary fails. No API key is
 required. Wago and WoWInterface are read from their public pages; downloads are
 resolved just before installing because Wago's links are time-limited.
+
+Cure is an independent project and is not affiliated with or endorsed by
+CurseForge, Wago, or WoWInterface. All trademarks belong to their respective
+owners.
 
 ## Command line
 
@@ -139,7 +143,7 @@ While World of Warcraft is running, updates are queued and applied when the
 game closes, matching the app's behavior.
 
 Cure registers the `cure` URL scheme. `cure://install/<slug>` installs a
-CurseForge project, and `cure://install/<owner>/<repo>` installs a GitHub
+project from the catalog, and `cure://install/<owner>/<repo>` installs a GitHub
 release. Links open the app if needed, focus an existing window, and reuse the
 normal queued-install and update behavior.
 
@@ -161,7 +165,7 @@ permissions:
   repository for you
 
 The app must also be installed on the account or repositories Cure should back
-up. **Manage app access…** in Settings opens GitHub's installation page. If the
+up. **Manage app access...** in Settings opens GitHub's installation page. If the
 repository permissions are left at **No access**, sign-in succeeds but reading
 or writing the backup file fails with a 403; grant **Contents: Read and write**
 and install the app on the repository.
@@ -253,7 +257,7 @@ internal/app/           Wails service: addons, profiles, checkpoints, settings,
 internal/cloud/         authenticated GitHub file API for cloud backup
 internal/secrets/       platform credential storage (Keychain, Credential Manager)
 internal/wow/           install detection, TOC parsing, AddOns.txt state
-internal/catalog/       keyless CurseForge, GitHub, Wago, and WoWInterface sources, zip install/remove
+internal/catalog/       keyless addon sources, zip install/remove
 internal/backup/        WTF zip creation and safe restore
 frontend/               Solid + TypeScript frontend
   components/ui/        vendored Solid UI components (safe to customize)
