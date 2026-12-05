@@ -266,15 +266,19 @@ func Extract(archivePath, addonsDir string, folders []string) error {
 		}
 	}
 
-	// Swap the staged folders into place.
+	// Swap the staged folders into place. The staging root must be closed
+	// before the rename: Windows does not allow renaming a directory that is
+	// still open.
 	for addon, stagedDir := range staged {
+		if err := stagedDir.root.Close(); err != nil {
+			return err
+		}
 		if err := dirRoot.RemoveAll(addon); err != nil {
 			return err
 		}
 		if err := dirRoot.Rename(filepath.Base(stagedDir.dir), addon); err != nil {
 			return err
 		}
-		_ = stagedDir.root.Close()
 		delete(staged, addon)
 	}
 	return nil
