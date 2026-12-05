@@ -1,11 +1,11 @@
 package catalog
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 )
 
@@ -98,7 +98,16 @@ func (m Manifest) Valid() bool {
 // ReadManifest reads the provenance file from an addon folder. A missing file
 // returns errNoManifest.
 func ReadManifest(addonDir string) (Manifest, error) {
-	data, err := os.ReadFile(filepath.Join(addonDir, ManifestName))
+	root, err := os.OpenRoot(addonDir)
+	if os.IsNotExist(err) {
+		return Manifest{}, errNoManifest
+	}
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer root.Close()
+
+	data, err := root.ReadFile(ManifestName)
 	if os.IsNotExist(err) {
 		return Manifest{}, errNoManifest
 	}
@@ -120,13 +129,23 @@ func WriteManifest(addonDir string, manifest Manifest) error {
 	}
 	data = append(data, '\n')
 
-	target := filepath.Join(addonDir, ManifestName)
-	tmp, err := os.CreateTemp(addonDir, ".cure-manifest-*")
+	root, err := os.OpenRoot(addonDir)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
+	defer root.Close()
 
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return err
+	}
+	tmpName := fmt.Sprintf("%s.%x.tmp", ManifestName, suffix)
+	defer func() { _ = root.Remove(tmpName) }()
+
+	tmp, err := root.OpenFile(tmpName, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
 	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
 		return err
@@ -134,7 +153,7 @@ func WriteManifest(addonDir string, manifest Manifest) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), target)
+	return root.Rename(tmpName, ManifestName)
 }
 
 // errNoManifest means the addon was not installed by Cure.

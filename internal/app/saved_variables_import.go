@@ -2,6 +2,7 @@ package app
 
 import (
 	"archive/zip"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/alexferl/cure/internal/safepath"
 	"github.com/alexferl/cure/internal/wow"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -70,6 +72,9 @@ func (a *App) importSavedVariablesArchive(characterPath, source string) (SavedVa
 		if !entry.Mode().IsRegular() {
 			return SavedVariablesImportResult{}, fmt.Errorf("archive entry %q is not a regular file", entry.Name)
 		}
+		if entry.UncompressedSize64 > uint64(maxSavedVariablesBytes) {
+			return SavedVariablesImportResult{}, fmt.Errorf("SavedVariables archive is too large")
+		}
 		declared += int64(entry.UncompressedSize64)
 		if declared > maxSavedVariablesBytes {
 			return SavedVariablesImportResult{}, fmt.Errorf("SavedVariables archive is too large")
@@ -102,28 +107,30 @@ func (a *App) importSavedVariablesArchive(characterPath, source string) (SavedVa
 	result := SavedVariablesImportResult{Files: len(restores), Backup: backupInfo.Name}
 	var writtenTotal int64
 	for _, restore := range restores {
-		root := characterPath
+		rootPath := characterPath
 		if restore.scope == "account" {
-			root = accountDir
+			rootPath = accountDir
 		}
-		target := filepath.Join(root, filepath.FromSlash(restore.rest))
-		if !savedVariablesPathWithin(root, target) {
-			return result, fmt.Errorf("unsafe archive entry %q", restore.entry.Name)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		root, err := os.OpenRoot(rootPath)
+		if err != nil {
 			return result, err
 		}
 		entryReader, err := restore.entry.Open()
 		if err != nil {
+			_ = root.Close()
 			return result, err
 		}
-		written, writeErr := writeSavedVariablesFile(target, entryReader)
+		written, writeErr := writeSavedVariablesFile(root, restore.rest, entryReader)
 		closeErr := entryReader.Close()
+		rootErr := root.Close()
 		if writeErr != nil {
 			return result, writeErr
 		}
 		if closeErr != nil {
 			return result, closeErr
+		}
+		if rootErr != nil {
+			return result, rootErr
 		}
 		writtenTotal += written
 		if writtenTotal > maxSavedVariablesBytes {
@@ -172,9 +179,8 @@ func readSavedVariablesManifest(reader *zip.ReadCloser) (savedVariablesManifest,
 }
 
 func parseSavedVariablesEntry(name string) (scope, rest, addon string, ok bool) {
-	clean := path.Clean(strings.ReplaceAll(name, "\\", "/"))
-	if clean == "." || path.IsAbs(clean) || clean == ".." ||
-		strings.HasPrefix(clean, "../") || strings.Contains(clean, "/../") || clean != name {
+	clean, ok := safepath.Archive(name)
+	if !ok || clean != name {
 		return "", "", "", false
 	}
 	scope, rest, ok = strings.Cut(clean, "/")
@@ -195,13 +201,24 @@ func parseSavedVariablesEntry(name string) (scope, rest, addon string, ok bool) 
 	return scope, rest, addon, true
 }
 
-func writeSavedVariablesFile(target string, source io.Reader) (int64, error) {
-	dir := filepath.Dir(target)
-	tmp, err := os.CreateTemp(dir, ".cure-sv-*")
+func writeSavedVariablesFile(root *os.Root, rel string, source io.Reader) (int64, error) {
+	local := filepath.FromSlash(rel)
+	if !filepath.IsLocal(local) {
+		return 0, fmt.Errorf("unsafe SavedVariables path %q", rel)
+	}
+	if err := root.MkdirAll(filepath.Dir(local), 0o755); err != nil {
+		return 0, err
+	}
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return 0, err
+	}
+	tmpName := fmt.Sprintf(".cure-sv-%x", suffix)
+	tmp, err := root.OpenFile(tmpName, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return 0, err
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = root.Remove(tmpName) }()
 
 	written, copyErr := io.Copy(tmp, io.LimitReader(source, maxSavedVariablesBytes+1))
 	if copyErr != nil {
@@ -219,13 +236,8 @@ func writeSavedVariablesFile(target string, source io.Reader) (int64, error) {
 	if err := tmp.Close(); err != nil {
 		return 0, err
 	}
-	if err := os.Rename(tmp.Name(), target); err != nil {
+	if err := root.Rename(tmpName, local); err != nil {
 		return 0, err
 	}
 	return written, nil
-}
-
-func savedVariablesPathWithin(root, target string) bool {
-	rel, err := filepath.Rel(root, target)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }

@@ -69,7 +69,7 @@ func (p *WoWInterfaceProject) SupportsGameVersion(gameVersion string) bool {
 func (p *WoWInterfaceProject) Details() *ProjectDetails {
 	return &ProjectDetails{
 		// ID is the source's numeric page ID.
-		ID:          int(p.ID),
+		ID:          p.ID,
 		Name:        p.Name,
 		Slug:        p.Slug,
 		Summary:     p.Summary,

@@ -8,15 +8,20 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/alexferl/cure/internal/safepath"
 )
 
 // ErrNoWTF means the install has no WTF folder to back up.
 var ErrNoWTF = errors.New("this install has no WTF folder to back up")
+
+// maxRestoreEntryBytes caps a single restored file so a malicious archive
+// cannot exhaust memory or disk during unpacking.
+const maxRestoreEntryBytes = 2 << 30
 
 // Info describes a backup archive on disk.
 type Info struct {
@@ -125,39 +130,48 @@ func Restore(backupPath, flavorPath string) error {
 	}
 	defer reader.Close()
 
-	root := filepath.Clean(flavorPath)
+	root, err := os.OpenRoot(filepath.Clean(flavorPath))
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
 	for _, entry := range reader.File {
 		if entry.FileInfo().IsDir() || !entry.Mode().IsRegular() {
 			continue
 		}
-		rel := path.Clean(filepath.ToSlash(entry.Name))
-		if rel == "." || path.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, "../") || strings.Contains(rel, "/../") {
+		rel, ok := safepath.Archive(entry.Name)
+		if !ok {
 			return fmt.Errorf("unsafe backup entry %q", entry.Name)
 		}
-
-		target := filepath.Join(root, filepath.FromSlash(rel))
-		inside, err := within(root, target)
-		if err != nil || !inside {
+		local := filepath.FromSlash(rel)
+		if !filepath.IsLocal(local) {
 			return fmt.Errorf("unsafe backup entry %q", entry.Name)
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := root.MkdirAll(filepath.Dir(local), 0o755); err != nil {
 			return err
 		}
 
+		if entry.UncompressedSize64 > uint64(maxRestoreEntryBytes) {
+			return fmt.Errorf("backup entry %q is too large", entry.Name)
+		}
 		source, err := entry.Open()
 		if err != nil {
 			return err
 		}
-		dest, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+		dest, err := root.OpenFile(local, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 		if err != nil {
 			_ = source.Close()
 			return err
 		}
-		_, copyErr := io.Copy(dest, source)
+		written, copyErr := io.Copy(dest, io.LimitReader(source, maxRestoreEntryBytes+1))
 		closeErr := dest.Close()
 		sourceErr := source.Close()
 		if copyErr != nil {
 			return copyErr
+		}
+		if written > maxRestoreEntryBytes {
+			return fmt.Errorf("backup entry %q is too large", entry.Name)
 		}
 		if closeErr != nil {
 			return closeErr
@@ -167,12 +181,4 @@ func Restore(backupPath, flavorPath string) error {
 		}
 	}
 	return nil
-}
-
-func within(root, target string) (bool, error) {
-	rel, err := filepath.Rel(root, target)
-	if err != nil {
-		return false, err
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)), nil
 }
