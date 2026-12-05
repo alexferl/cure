@@ -10,7 +10,7 @@ info:
   description: "A World of Warcraft addon manager"
   copyright: "(c) 2026, alexferl"
   comments: "World of Warcraft addon manager"
-  version: "0.1.0"
+  version: "0.2.0"
 
 protocols:
   - scheme: cure

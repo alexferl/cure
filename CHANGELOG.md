@@ -10,23 +10,49 @@ section here before tagging.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
 ### Added
 
 - Update checks for Cure itself: the app checks GitHub releases alongside
   addon checks, notifies once per version, and shows the new release's
   changelog in Settings.
-- **Update to `<version>`** in Settings downloads the installer, verifies it
-  against the release's `SHA256SUMS.txt`, and opens it. macOS mounts the
-  `.dmg`; Windows starts the signed NSIS installer.
+- **Update to `<version>`** in Settings downloads the installer and verifies
+  it against the release's `SHA256SUMS.txt`. On macOS the `.dmg` is mounted,
+  the app is verified and replaced in place, and Cure relaunches; on Windows
+  the signed NSIS installer runs silently.
 - **Check now** in Settings, and the menu bar's **Check for updates**, cover
   both addon updates and Cure updates.
-- `cure/app-update.json` remembers the last version the user was notified
-  about, so each release notifies once across launches.
+- The menu bar item reports whether a Cure update is available.
+- The running version and an update button sit in the bottom-right footer on
+  every tab, so screenshots identify the build.
+- Settings results are scoped to the card that owns the action, instead of one
+  page-level line at the bottom.
+- `cure dev update-check` and `cure dev e2e-swap` exercise the update flow
+  locally against a stand-in release.
 
 ### Changed
 
+- The release workflow fills draft release notes from this changelog, which
+  is also what the in-app changelog shows.
 - App update results are broadcast to the frontend through the
   `cure:app-update` event.
+- On Windows, the icon switch is labeled "system tray" and the Dock option is
+  hidden, since Windows has no Dock.
+
+### Fixed
+
+- The closed detail panel painted past the window edge and gave the Installed
+  page a horizontal scrollbar.
+- The addon list grew a horizontal scrollbar from a sub-pixel row rounding.
+- Windows opened a console window for the periodic game-process check, so a
+  black terminal flashed over the app every few seconds. Helper processes now
+  start hidden.
+- Windows only looked in `C:\Program Files (x86)\World of Warcraft` for the
+  game. Installs recorded by the Battle.net launcher, including ones on
+  another drive, are now found automatically.
+- A Dock icon alone no longer counts as a way to reopen Cure on platforms
+  without a Dock.
 
 ## [0.1.0] - 2026-12-04
 
