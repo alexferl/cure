@@ -5,6 +5,7 @@ export const en = {
     installed: "Installed",
     browse: "Browse",
     settings: "Settings",
+    updateAvailable: "A Cure update is available",
   },
   sidebar: {
     navigation: "Navigation",
@@ -32,6 +33,7 @@ export const en = {
     copy: "Copy",
     copiedShort: "Copied",
     refresh: "Refresh",
+    dismiss: "Dismiss",
     working: "Working...",
     loading: "Loading...",
     savingSettings: "Saving settings",
@@ -113,6 +115,8 @@ export const en = {
     adopting: "Adopting...",
     checking: "Checking...",
     refresh: "Refresh",
+    cureUpdate: template<{ version: string }>("Cure {{version}} available"),
+    cureVersion: template<{ version: string }>("v{{version}}"),
     banner:
       "World of Warcraft is running. Addon changes are disabled until you close the game; otherwise the client overwrites them when it saves.",
     status: {
@@ -667,6 +671,30 @@ export const en = {
       title: "Appearance",
       description: "Choose how Cure looks. System follows your operating system appearance.",
       theme: "Theme",
+    },
+    cure: {
+      title: "Cure updates",
+      description:
+        "Cure checks GitHub for new releases whenever it checks addons. Changelogs come from the release notes.",
+      versionCurrent: template<{ version: string }>("Cure {{version}} is installed."),
+      versionDev: "This is a development build; release updates do not apply.",
+      upToDate: template<{ version: string }>("Cure {{version}} is the newest release."),
+      available: template<{ current: string; latest: string }>("Cure {{latest}} is available. You have {{current}}."),
+      downloadSize: template<{ size: string }>("Installer: {{size}}"),
+      released: template<{ date: string }>("Released {{date}}"),
+      changelog: "Changelog",
+      installerDryRun: "Dry run: the installer was downloaded and verified, and the in-place replace was skipped.",
+      installerOpen: "The installer is open. Quit Cure, finish the installation there, then reopen Cure.",
+      downloading: "Downloading and verifying the installer...",
+      install: template<{ version: string }>("Update to {{version}}"),
+      checkNow: "Check now",
+      openRelease: "Open release page",
+      noChangelog: "This release has no notes.",
+      failure: template<{ error: string }>("Cure could not check for updates: {{error}}"),
+      dialogTitle: template<{ version: string }>("Update Cure to {{version}}?"),
+      dialogDescription:
+        "Cure downloads the installer from GitHub and verifies its SHA256 checksum, then opens it. The installer replaces this copy of Cure; your addons, settings, and backups stay where they are.",
+      dialogConfirm: "Download and install",
     },
   },
 }

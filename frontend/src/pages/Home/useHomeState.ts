@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js"
 import type { AddonView, InstallInfo } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
-import type { Settings as AppSettings } from "@/bindings/github.com/alexferl/cure/internal/app/models"
+import type { Settings as AppSettings, UpdateState } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import type { UpdateInfo } from "@/bindings/github.com/alexferl/cure/internal/catalog/models"
 import type { Character } from "@/bindings/github.com/alexferl/cure/internal/wow/models"
 import type { Tab } from "../../components/Sidebar"
@@ -29,6 +29,7 @@ export function useHomeState() {
   const [adopting, setAdopting] = createSignal(false)
   const [settings, setSettings] = createSignal<AppSettings | null>(null)
   const [version, setVersion] = createSignal("")
+  const [appUpdate, setAppUpdate] = createSignal<UpdateState | null>(null)
   const [checked, setChecked] = createSignal<Set<string>>(new Set())
 
   const heading = () => {
@@ -127,6 +128,8 @@ export function useHomeState() {
   return {
     tab,
     setTab,
+    appUpdate,
+    setAppUpdate,
     install,
     setInstall,
     installs,

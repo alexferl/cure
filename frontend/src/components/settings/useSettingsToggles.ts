@@ -2,10 +2,11 @@ import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { Settings as AppSettings } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
-export function useSettingsToggles(services: SettingsServices) {
-  const { props, setStatus } = services
+export function useSettingsToggles(services: SettingsServices, setStatus: CardStatusSetter) {
+  const { props } = services
   const { t } = useI18n()
   const [savingSettings, setSavingSettings] = createSignal(false)
   const [launchAtLogin, setLaunchAtLogin] = createSignal(false)

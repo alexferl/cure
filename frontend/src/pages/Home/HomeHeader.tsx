@@ -27,6 +27,12 @@ export function HomeHeader(props: Props) {
     <header class="flex h-[52px] flex-none items-center justify-between px-5 [--wails-draggable:drag]">
       <h2 class="m-0 text-[1.18rem] font-semibold tracking-[-0.015em]">{props.heading}</h2>
       <div class="flex items-center gap-2 [--wails-draggable:no-drag]">
+        {props.tab === "installed" && (
+          <Button variant="outline" size="sm" onClick={props.onRefresh} disabled={!props.detected || props.checking}>
+            <RefreshCw class={refreshIconClass(props.checking)} size={15} aria-hidden="true" />
+            {props.checking ? t("home.checking") : t("home.refresh")}
+          </Button>
+        )}
         {props.tab === "installed" && props.untrackedCount > 0 && (
           <Button
             variant="outline"
@@ -36,12 +42,6 @@ export function HomeHeader(props: Props) {
           >
             <Sparkles class="flex-none" size={15} aria-hidden="true" />
             {props.adopting ? t("home.adopting") : t("home.adoptAddonsCount", { count: props.untrackedCount })}
-          </Button>
-        )}
-        {props.tab === "installed" && (
-          <Button variant="outline" size="sm" onClick={props.onRefresh} disabled={!props.detected || props.checking}>
-            <RefreshCw class={refreshIconClass(props.checking)} size={15} aria-hidden="true" />
-            {props.checking ? t("home.checking") : t("home.refresh")}
           </Button>
         )}
       </div>

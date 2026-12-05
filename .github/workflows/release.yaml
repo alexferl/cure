@@ -83,6 +83,21 @@ jobs:
             "release/cure-${version}-amd64-installer.exe"
             "release/SHA256SUMS.txt"
           )
+          # Serve the matching CHANGELOG.md section as the release notes: Cure
+          # shows release notes as its in-app changelog, so they must say more
+          # than the commit list --generate-notes produces.
+          notes_file="$(mktemp)"
+          awk -v version="$version" '
+            $0 ~ "^## \\[" version "\\]" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes_file"
+          if [ -s "$notes_file" ]; then
+            notes_args=(--notes-file "$notes_file")
+          else
+            echo "No CHANGELOG.md section for $version; falling back to generated notes."
+            notes_args=(--generate-notes)
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else
@@ -90,6 +105,6 @@ jobs:
               --verify-tag \
               --draft \
               --title "Cure ${version}" \
-              --generate-notes \
+              "${notes_args[@]}" \
               "${files[@]}"
           fi

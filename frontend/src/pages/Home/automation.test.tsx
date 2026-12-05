@@ -8,7 +8,7 @@ vi.mock("@/bindings/github.com/alexferl/cure/internal/app", async () => {
 
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { checkpoint } from "./test-fixtures"
-import { confirmDialog, renderHome } from "./test-helpers"
+import { confirmDialog, expectInCard, renderHome } from "./test-helpers"
 
 describe("Home", () => {
   it("creates a checkpoint", async () => {
@@ -21,6 +21,7 @@ describe("Home", () => {
 
     await waitFor(() => expect(AppService.CreateCheckpoint).toHaveBeenCalled())
     expect(await screen.findByText(/Created checkpoint with 1 addon and a WTF snapshot/)).toBeInTheDocument()
+    expectInCard("Checkpoints", /Created checkpoint/)
   })
 
   it("rolls back to a checkpoint and deletes it", async () => {
@@ -37,6 +38,7 @@ describe("Home", () => {
       expect(AppService.RestoreCheckpoint).toHaveBeenCalledWith(checkpoint.id)
     })
     expect(await screen.findByText(/Rolled back/)).toBeInTheDocument()
+    expectInCard("Checkpoints", /Rolled back/)
 
     fireEvent.click(screen.getByRole("button", { name: "Delete..." }))
     await confirmDialog("Delete")
@@ -176,9 +178,12 @@ describe("Home", () => {
       await vi.advanceTimersByTimeAsync(0)
       await waitFor(() => expect(AppService.CheckUpdates).toHaveBeenCalled())
       vi.mocked(AppService.CheckUpdates).mockClear()
+      vi.mocked(AppService.CheckAppUpdate).mockClear()
 
       await vi.advanceTimersByTimeAsync(180 * 60 * 1000)
       await waitFor(() => expect(AppService.CheckUpdates).toHaveBeenCalled())
+      // Cure's own release check rides the same tick.
+      await waitFor(() => expect(AppService.CheckAppUpdate).toHaveBeenCalled())
     } finally {
       vi.useRealTimers()
     }

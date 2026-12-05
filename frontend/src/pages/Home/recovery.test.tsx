@@ -8,7 +8,7 @@ vi.mock("@/bindings/github.com/alexferl/cure/internal/app", async () => {
 
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { character, otherCharacter } from "./test-fixtures"
-import { chooseOption, confirmDialog, renderHome } from "./test-helpers"
+import { chooseOption, confirmDialog, expectInCard, renderHome } from "./test-helpers"
 
 describe("Home", () => {
   it("backs up WTF and restores a backup after confirmation", async () => {
@@ -24,6 +24,7 @@ describe("Home", () => {
     fireEvent.click(backup)
     await waitFor(() => expect(AppService.CreateBackup).toHaveBeenCalled())
     expect(await screen.findByText(/Backed up WTF/)).toBeInTheDocument()
+    expectInCard("Backups", /Backed up WTF/)
 
     const restore = await screen.findByRole("button", { name: "Restore" })
     fireEvent.click(restore)
@@ -32,6 +33,7 @@ describe("Home", () => {
       expect(AppService.RestoreBackup).toHaveBeenCalledWith("cure-backup-20260101-120000.zip")
     })
     expect(await screen.findByText(/Restored cure-backup/)).toBeInTheDocument()
+    expectInCard("Backups", /Restored cure-backup/)
 
     // Restore the default for the remaining tests.
     vi.mocked(AppService.ListBackups).mockResolvedValue([])
@@ -70,6 +72,7 @@ describe("Home", () => {
       expect(AppService.ExportPack).toHaveBeenCalledWith(character.path, "Raid night")
     })
     expect(await screen.findByText(/Exported pack to \/tmp\/Raid.json/)).toBeInTheDocument()
+    expectInCard("Shareable packs", /Exported pack/)
 
     const exportCode = screen.getByRole("button", { name: "Export code" })
     await waitFor(() => expect(exportCode).not.toBeDisabled())
@@ -123,6 +126,7 @@ describe("Home", () => {
       expect(AppService.ImportPack).toHaveBeenCalledWith(character.path)
     })
     expect(await screen.findByText(/Imported pack: 1 installed/)).toBeInTheDocument()
+    expectInCard("Shareable packs", /Imported pack/)
   })
 
   it("shows SavedVariables sizes per addon", async () => {
@@ -148,6 +152,7 @@ describe("Home", () => {
       expect(AppService.ExportSavedVariables).toHaveBeenCalledWith(character.path)
     })
     expect(await screen.findByText(/Exported 3 SavedVariables files \(4.0 KB\)/)).toBeInTheDocument()
+    expectInCard("SavedVariables explorer", /Exported 3 SavedVariables files/)
 
     const importButton = screen.getByRole("button", { name: "Import SavedVariables..." })
     await waitFor(() => expect(importButton).not.toBeDisabled())
@@ -156,6 +161,7 @@ describe("Home", () => {
       expect(AppService.ImportSavedVariables).toHaveBeenCalledWith(character.path)
     })
     expect(await screen.findByText(/Imported 3 SavedVariables files \(2 account, 1 character\)/)).toBeInTheDocument()
+    expectInCard("SavedVariables explorer", /Imported 3 SavedVariables files/)
     expect(screen.getByText(/cure-backup-20260101-120000\.zip/)).toBeInTheDocument()
   })
 
@@ -198,5 +204,15 @@ describe("Home", () => {
       expect(AppService.ApplyProfile).toHaveBeenCalledWith("Raid", character.path)
     })
     expect(await screen.findByText(/Applied "Raid"/)).toBeInTheDocument()
+
+    // The result is reported on the Profiles card, next to the control that
+    // produced it, not on some other card lower down the page.
+    const alert = screen.getByRole("status")
+    const profilesCard = screen
+      .getByText("Profiles", { selector: "[data-slot='card-title']" })
+      .closest("[data-slot='card']")
+    expect(profilesCard).not.toBeNull()
+    expect(profilesCard).toContainElement(alert)
+    expect(screen.getAllByRole("status")).toHaveLength(1)
   })
 })

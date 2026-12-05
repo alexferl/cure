@@ -6,15 +6,13 @@ import type {
   CloudBackupRevision,
   GitHubDeviceSignIn,
 } from "@/bindings/github.com/alexferl/cure/internal/app/models"
+import type { CardStatus } from "./cardStatus"
 
-export function useCloudState() {
+export function useCloudState(status: CardStatus) {
   const [cloud, setCloud] = createSignal<CloudBackupInfo | null>(null)
   const [cloudToken, setCloudToken] = createSignal("")
   const [cloudRepo, setCloudRepo] = createSignal("")
   const [cloudBusy, setCloudBusy] = createSignal(false)
-  const [cloudStatus, setCloudStatus] = createSignal("")
-  const [cloudStatusError, setCloudStatusError] = createSignal(false)
-  const [cloudStatusTone, setCloudStatusTone] = createSignal<"info" | "success">("info")
   const [cloudHistory, setCloudHistory] = createSignal<CloudBackupRevision[]>([])
   const [cloudHistoryOpen, setCloudHistoryOpen] = createSignal(false)
   const [cloudHistoryLoading, setCloudHistoryLoading] = createSignal(false)
@@ -26,9 +24,7 @@ export function useCloudState() {
   const [deviceSignIn, setDeviceSignIn] = createSignal<GitHubDeviceSignIn | null>(null)
 
   function setCloudMessage(message: string, isError = false, tone: "info" | "success" = "success") {
-    setCloudStatus(message)
-    setCloudStatusError(isError)
-    setCloudStatusTone(isError ? "info" : tone)
+    status.set(message, isError, tone)
   }
 
   function clearCloudPreview() {
@@ -80,9 +76,6 @@ export function useCloudState() {
     setCloudRepo,
     cloudBusy,
     setCloudBusy,
-    cloudStatus,
-    cloudStatusError,
-    cloudStatusTone,
     cloudHistory,
     setCloudHistory,
     cloudHistoryOpen,

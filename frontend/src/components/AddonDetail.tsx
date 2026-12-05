@@ -77,8 +77,11 @@ export function AddonDetail(props: Props) {
   return (
     <aside
       class={cn(
-        "detail detail-glass min-w-0 border-l border-[var(--glass-hairline)] px-[18px] pb-6 overflow-x-hidden overflow-y-auto [--wails-draggable:no-drag]",
-        props.addon ? "open" : "",
+        // The closed panel sits in a zero-width grid column. Its border and
+        // padding would still paint 37px past the window edge, which gives the
+        // Installed page a horizontal scrollbar, so they only exist when open.
+        "detail detail-glass col-start-3 row-start-1 min-w-0 overflow-x-hidden overflow-y-auto [--wails-draggable:no-drag]",
+        props.addon ? "open border-l border-[var(--glass-hairline)] px-[18px] pb-6" : "",
       )}
     >
       <Show when={props.addon}>

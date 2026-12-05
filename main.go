@@ -31,6 +31,9 @@ var buildConfig []byte
 
 func main() {
 	cureapp.Version = buildVersion(buildConfig)
+	// CURE_VERSION simulates running an older build so a real release shows
+	// up as an update. See the README's "Testing the update flow".
+	cureapp.OverrideVersion(os.Getenv("CURE_VERSION"))
 	if handled, code := cureapp.RunCLI(os.Args[1:], os.Stdout, os.Stderr); handled {
 		os.Exit(code)
 	}
@@ -39,6 +42,7 @@ func main() {
 	dockService := dock.New()
 	dockUpdates := make(chan bool, 8)
 	go runDockWorker(dockService, dockUpdates)
+	updateStatus := &updateStatusWriter{}
 
 	var window *application.WebviewWindow
 	var tray *application.SystemTray
@@ -110,9 +114,19 @@ func main() {
 		setDockVisible(dockUpdates, true)
 	})
 
-	tray = setupTray(app, appSvc, window, dockUpdates)
+	tray = setupTray(app, appSvc, window, dockUpdates, updateStatus)
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		applyUISettings(cureapp.LoadSettings(), window, tray, dockUpdates, !hasArg(os.Args, "--hidden"))
+	})
+
+	// Every release check, wherever it started, lands here so the menu bar
+	// shows the update without opening the window.
+	app.Event.On("cure:app-update", func(event *application.CustomEvent) {
+		state, ok := event.Data.(cureapp.UpdateState)
+		if !ok {
+			return
+		}
+		updateStatus.record(state.UpdateAvailable)
 	})
 
 	if err := app.Run(); err != nil {
@@ -159,16 +173,59 @@ func applyUISettings(settings cureapp.Settings, window *application.WebviewWindo
 	setDockVisible(dockUpdates, showDock)
 }
 
+// updateStatusWriter keeps the update state visible in the menu bar. A menu
+// item label is the only no-window indicator every platform offers; a Dock
+// badge is hidden exactly when the player chose to hide the Dock icon.
+type updateStatusWriter struct {
+	item      *application.MenuItem
+	checked   bool
+	available bool
+}
+
+// setMenuItem attaches the tray item the indicator renders into. Until the
+// first check the item stays hidden so the menu never offers a dead action.
+func (w *updateStatusWriter) setMenuItem(item *application.MenuItem) {
+	w.item = item
+	w.render()
+}
+
+// record remembers the last check and refreshes the tray label.
+func (w *updateStatusWriter) record(available bool) {
+	w.checked = true
+	w.available = available
+	w.render()
+}
+
+func (w *updateStatusWriter) render() {
+	if w.item == nil {
+		return
+	}
+	w.item.SetHidden(!w.checked)
+	if w.available {
+		w.item.SetLabel("Cure update available")
+	} else {
+		w.item.SetLabel("Cure is up to date")
+	}
+}
+
 func hasArg(args []string, want string) bool {
 	return slices.Contains(args[1:], want)
 }
 
-func setupTray(app *application.App, appSvc *cureapp.App, window *application.WebviewWindow, dockUpdates chan<- bool) *application.SystemTray {
+// setupTray builds the menu-bar menu. The cureUpdate item carries the update
+// state in its label, so the player sees a new Cure release without opening
+// the window.
+func setupTray(app *application.App, appSvc *cureapp.App, window *application.WebviewWindow, dockUpdates chan<- bool, updateStatus *updateStatusWriter) *application.SystemTray {
 	menu := application.NewMenu()
 	menu.Add("Open Cure").SetAccelerator("CmdOrCtrl+N").OnClick(func(*application.Context) {
 		showWindow(window, dockUpdates)
 	})
 	menu.AddSeparator()
+	showCureUpdates := menu.Add("").SetHidden(true).OnClick(func(*application.Context) {
+		showWindow(window, dockUpdates)
+		app.Event.Emit("cure:open-settings")
+	})
+	updateStatus.setMenuItem(showCureUpdates)
 	menu.Add("Check for updates").OnClick(func(*application.Context) {
 		go func() {
 			updates, err := appSvc.CheckUpdates()
@@ -182,11 +239,24 @@ func setupTray(app *application.App, appSvc *cureapp.App, window *application.We
 					count++
 				}
 			}
-			if count == 0 {
+			// Also look for a newer Cure itself, so the tray reports both
+			// kinds of update in one place.
+			appUpdate, appErr := appSvc.CheckAppUpdate()
+			if appErr != nil {
+				appSvc.Notify("Cure", "Cure update check failed: "+appErr.Error())
+			}
+			if count == 0 && !appUpdate.UpdateAvailable {
 				appSvc.Notify("Cure", "Everything is up to date.")
 				return
 			}
-			appSvc.Notify("Cure", fmt.Sprintf("%d update%s available.", count, cureapp.Plural(count)))
+			parts := make([]string, 0, 2)
+			if count > 0 {
+				parts = append(parts, fmt.Sprintf("%d addon update%s available.", count, cureapp.Plural(count)))
+			}
+			if appUpdate.UpdateAvailable {
+				parts = append(parts, "Cure "+appUpdate.LatestVersion+" is available.")
+			}
+			appSvc.Notify("Cure", strings.Join(parts, " "))
 		}()
 	})
 	menu.Add("Update all").OnClick(func(*application.Context) {

@@ -33,8 +33,9 @@ Cure covers the full addon lifecycle: discovery, installation, updates, per-char
 ### Updates
 
 - **Installed list**: filter by name, sort by name or updates first, and narrow to updates, outdated, or disabled. Checkboxes drive **Update selected**, **Enable selected**, **Disable selected**, and **Update all**.
-- **Provenance and refresh**: Cure records source, project, file or tag, and version in `.cure.json`. Refresh checks the sources and badges newer releases; periodic checks run while Cure is open.
+- **Provenance and refresh**: Cure records source, project, file or tag, and version in `.cure.json`. Refresh checks the sources and badges newer releases; periodic checks run while Cure is open. The same check looks for a newer Cure itself and shows its changelog in Settings.
 - **Release channels and policies**: follow stable, beta, or alpha per addon. Choose **auto**, **notify**, **hold**, or **pin** to control automatic and manual updates.
+- **Cure itself**: Cure also checks its own GitHub releases on the same schedule. The header pill, sidebar dot, and menu bar entry point to the update, which is installed from Settings → Application.
 - **Update preview**: inspect version range, download size, publication date, changelog, and dependency changes before installing.
 - **Auto-update and queueing**: optionally update on launch within each addon's release channel. Changes requested while WoW is running are queued and applied when the game closes.
 
@@ -56,6 +57,17 @@ Cure covers the full addon lifecycle: discovery, installation, updates, per-char
 - **Menu bar and notifications**: closing the window leaves Cure in the menu bar. The tray reopens the window, checks for updates, updates all addons, or quits. Update results post desktop notifications. Launch at login is available in Settings.
 - **Command line and Cure links**: `cure update --check`, `cure update --all`, and `cure update <folder>` work without the GUI. `cure://install/<slug>` and `cure://install/<owner>/<repo>` open Cure and install an addon; a second link focuses the existing window.
 - **Appearance**: light, dark, or system theme.
+
+### Updating Cure
+
+Cure updates itself from its [GitHub releases](https://github.com/alexferl/cure/releases):
+
+- **Checks and notifications**: the release check runs at launch and on the same interval as addon checks, or on demand with **Check now** under Settings → Application and the menu bar's **Check for updates**. Each release notifies once.
+- **Finding out without opening Settings**: a **Cure `<version>` available** pill appears in the header on every tab and opens Settings, the Settings button in the sidebar gets an update dot, and the menu bar gains a **Cure update available** entry.
+- **Changelog**: the Application card shows the new release's notes, which come from the matching `CHANGELOG.md` section, plus the installer size and publication date.
+- **Install**: **Update to `<version>`** downloads the release installer and verifies it against the release's `SHA256SUMS.txt`, then replaces Cure in place and reopens it: no Finder drag, no quit-and-reopen. On macOS Cure mounts the disk image, checks the bundled `Cure.app` signature, copies it over the running app, and relaunches; on Windows it runs the signed NSIS installer silently. Addons, settings, and backups are untouched. Development builds (`cure version` reports `dev`) skip the check.
+
+The in-app changelog is only as good as the release notes. Add the release's section to [`CHANGELOG.md`](CHANGELOG.md) before tagging; `.github/workflows/release.yaml` extracts that section into the GitHub release.
 
 ## Screenshots
 
@@ -181,6 +193,8 @@ Cure keeps its state out of the platform-native application directories:
   WoW install you picked.
 - `~/.config/cure/settings.json` stores preferences such as auto-update on
   launch, periodic update checks, and the check interval.
+- `~/.config/cure/app-update.json` remembers the last Cure release the user
+  was notified about, so each release notifies once.
 - `~/.config/cure/cloud.json` stores the cloud backup repository, GitHub
   account, and last successful commit. OAuth access and refresh tokens are kept
   in the system credential store, not in this file.
@@ -211,6 +225,33 @@ make dev
 
 This installs frontend dependencies, generates the Go↔JS bindings, and starts
 the app with hot reload (Vite dev server on `127.0.0.1:9245`).
+
+A local build has no release version, so Cure skips its own update check. To
+see the update flow, give the app an older version with `CURE_VERSION`; any
+published release newer than it then shows up as an update:
+
+```shell
+CURE_VERSION=0.0.1 make dev
+```
+
+`CURE_GITHUB_API` points the release check at a different GitHub API base, and
+`CURE_UPDATE_REPO` at a different repository. `CURE_UPDATE_DRY_RUN=1` stops
+after downloading and verifying the installer, before the in-place replace, so
+a test never overwrites your copy of Cure or relaunches it.
+
+To exercise check, download, checksum verification, and the install step
+without any network access, build with the `devcmd` tag:
+
+```shell
+go run -tags devcmd . dev update-check
+```
+
+That stands up an in-process stand-in for the GitHub release API (the same
+`httptest` servers the tests use) and drives the real updater against it. The
+`dev` command does not exist in release builds.
+
+The Settings cards are covered by the frontend tests (`make frontend-test`),
+and the update plumbing by the Go tests (`make test`).
 
 Add another vendored Solid UI component with:
 
@@ -256,6 +297,7 @@ internal/app/           Wails service: addons, profiles, checkpoints, settings,
                         cloud backup, updates, CLI, and SavedVariables
 internal/cloud/         authenticated GitHub file API for cloud backup
 internal/secrets/       platform credential storage (Keychain, Credential Manager)
+internal/updater/       GitHub release check, checksum verification, installer launch
 internal/wow/           install detection, TOC parsing, AddOns.txt state
 internal/catalog/       keyless addon sources, zip install/remove
 internal/backup/        WTF zip creation and safe restore

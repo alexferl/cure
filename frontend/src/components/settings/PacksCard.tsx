@@ -4,6 +4,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 
 export function PacksCard() {
@@ -109,6 +110,7 @@ export function PacksCard() {
             {t("settings.packs.importCode")}
           </Button>
         </div>
+        <CardStatusLine status={m.statuses.packs} />
       </CardContent>
     </Card>
   )

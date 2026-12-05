@@ -237,6 +237,25 @@ export function useHomeUpdates(state: HomeState) {
     await checkUpdates()
   }
 
+  // checkAppUpdate looks for a newer Cure release. It is silent: the backend
+  // persists the last notified version and only notifies once per release,
+  // and the result is broadcast to Settings through cure:app-update. It runs
+  // on the same timer as periodicCheck, but never depends on a WoW install.
+  async function checkAppUpdate() {
+    try {
+      await AppService.CheckAppUpdate()
+    } catch {
+      // An offline check is retried on the next interval.
+    }
+  }
+
+  // checkForUpdates is the header and tray entry point: addon updates plus
+  // Cure's own release.
+  async function checkForUpdates() {
+    await checkUpdates()
+    await checkAppUpdate()
+  }
+
   return {
     updates,
     checking,
@@ -244,6 +263,8 @@ export function useHomeUpdates(state: HomeState) {
     updatingAll,
     batchUpdating,
     checkUpdates,
+    checkAppUpdate,
+    checkForUpdates,
     updateAddon,
     updateAll,
     updateSelected,

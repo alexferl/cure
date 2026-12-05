@@ -8,6 +8,7 @@ import { Sidebar } from "../../components/Sidebar"
 import { StatusAlert } from "../../components/StatusAlert"
 import { Welcome } from "../../components/Welcome"
 import { useI18n } from "../../i18n"
+import { HomeFooter } from "./HomeFooter"
 import { HomeHeader } from "./HomeHeader"
 import { useHome } from "./useHome"
 import { useHomeShortcuts } from "./useHomeShortcuts"
@@ -31,6 +32,7 @@ export function Home() {
     adopting,
     refreshAddons,
     checkUpdates,
+    checkForUpdates,
     checking,
     gameRunning,
     status,
@@ -56,6 +58,7 @@ export function Home() {
     settings,
     setSettings,
     version,
+    appUpdate,
     selectCharacter,
     selectInstall,
     chooseInstall,
@@ -74,14 +77,18 @@ export function Home() {
   }
   const showAddonList = () => tab() === "installed" && !!install()?.detected
 
+  // Every child is placed explicitly. With the footer in the grid, the
+  // auto-placement cursor would otherwise drop the detail panel into a new row
+  // under the sidebar and squash the main column.
   return (
-    <div class="grid h-screen grid-cols-[240px_1fr_0] transition-[grid-template-columns] duration-[180ms] ease-[ease] has-[.detail.open]:grid-cols-[240px_1fr_320px]">
+    <div class="grid h-screen grid-cols-[240px_1fr_0] grid-rows-[1fr_auto] overflow-x-clip transition-[grid-template-columns] duration-[180ms] ease-[ease] has-[.detail.open]:grid-cols-[240px_1fr_320px]">
       <Sidebar
         install={install()}
         installs={installs()}
         characters={characters()}
         character={character()}
         tab={tab()}
+        cureUpdate={!!appUpdate()?.updateAvailable}
         onTab={setTab}
         onCharacter={selectCharacter}
         onSelectInstall={selectInstall}
@@ -89,7 +96,7 @@ export function Home() {
         busy={busy()}
       />
 
-      <section class="flex min-w-0 flex-col overflow-hidden">
+      <section class="col-start-2 row-start-1 flex min-w-0 flex-col overflow-hidden">
         <HomeHeader
           tab={tab()}
           heading={heading()}
@@ -101,7 +108,7 @@ export function Home() {
           onAdopt={adoptAddons}
           onRefresh={async () => {
             await refreshAddons()
-            await checkUpdates()
+            await checkForUpdates()
           }}
         />
 
@@ -178,6 +185,14 @@ export function Home() {
           </Loading>
         )}
       </section>
+
+      {/* The footer spans the main column and the detail panel's column, so
+          it stays in the bottom right of the window on every tab. */}
+      <HomeFooter
+        version={version}
+        updateVersion={() => (appUpdate()?.updateAvailable ? (appUpdate()?.latestVersion ?? "") : "")}
+        onOpenCureUpdate={() => setTab("settings")}
+      />
 
       <AddonDetail
         addon={selected()}

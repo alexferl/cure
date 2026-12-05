@@ -2,6 +2,7 @@ import { Events } from "@wailsio/runtime"
 import { createEffect, onSettled } from "solid-js"
 import type { AddonView, DeepLink, InstallInfo } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
+import type { UpdateState } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useCount, useI18n } from "../../i18n"
 import { useHomeState } from "./useHomeState"
 import { useHomeUpdates } from "./useHomeUpdates"
@@ -30,9 +31,18 @@ export function useHome() {
     setVersion,
     setStatus,
     setAdopting,
+    setAppUpdate,
   } = state
-  const { checkUpdates, applyQueuedChanges, maybeAutoUpdate, periodicCheck, runAutoBackups, refreshSettings } =
-    updatesApi
+  const {
+    checkUpdates,
+    checkAppUpdate,
+    checkForUpdates,
+    applyQueuedChanges,
+    maybeAutoUpdate,
+    periodicCheck,
+    runAutoBackups,
+    refreshSettings,
+  } = updatesApi
   let queuedDeepLink: DeepLink | null = null
 
   // applyInstall switches the whole screen over to an install: characters,
@@ -73,6 +83,9 @@ export function useHome() {
       await maybeAutoUpdate()
       await applyQueuedChanges(info.gameRunning)
       await processQueuedDeepLink()
+      // Cure's own release check runs at launch as well; Settings picks up
+      // the result through cure:app-update.
+      void checkAppUpdate()
       void runAutoBackups()
     } catch (err) {
       setStatus(String(err), true)
@@ -202,8 +215,19 @@ export function useHome() {
       void applyDeepLink(event.data as DeepLink)
     })
     const offRefresh = Events.On("cure:refresh", () => {
-      void refreshAddons().then(checkUpdates)
+      void refreshAddons().then(checkForUpdates)
     })
+    // The tray opens Settings and the release state from wherever a check
+    // ran. Both the tray and the periodic timer feed the header indicator.
+    const offOpenSettings = Events.On("cure:open-settings", () => {
+      setTab("settings")
+    })
+    const offAppUpdate = Events.On("cure:app-update", (event) => {
+      setAppUpdate((event.data as UpdateState | null) ?? null)
+    })
+    void AppService.GetAppUpdate()
+      .then((state) => setAppUpdate(state ?? null))
+      .catch(() => {})
     void AppService.FrontendReady().then((link) => {
       if (link) void applyDeepLink(link)
     })
@@ -222,10 +246,13 @@ export function useHome() {
       clearInterval(gameTimer)
       offDeepLink()
       offRefresh()
+      offOpenSettings()
+      offAppUpdate()
     }
   })
 
   // Reschedule the update check whenever the preference or interval changes.
+  // Cure's own release check rides the same tick, independent of the install.
   createEffect(
     () => settings(),
     (current) => {
@@ -233,6 +260,7 @@ export function useHome() {
       const minutes = current.checkIntervalMinutes > 0 ? current.checkIntervalMinutes : 180
       const timer = setInterval(
         () => {
+          void checkAppUpdate()
           void periodicCheck()
         },
         minutes * 60 * 1000,
@@ -253,5 +281,6 @@ export function useHome() {
     setPolicy,
     setChannel,
     adoptAddons,
+    checkForUpdates,
   }
 }

@@ -2,17 +2,19 @@ import { createSignal } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { AutoBackupSettings, CloudBackupInfo } from "@/bindings/github.com/alexferl/cure/internal/app/models"
 import { useCount, useI18n } from "../../i18n"
+import type { CardStatusSetter } from "./cardStatus"
 import type { SettingsServices } from "./services"
 
 export function useAutoBackup(
   services: SettingsServices,
+  setStatus: CardStatusSetter,
   cloudApi: {
     cloud: () => CloudBackupInfo | null
     cloudHistoryOpen: () => boolean
     refreshCloudHistory: () => Promise<void>
   },
 ) {
-  const { props, setStatus } = services
+  const { props } = services
   const { cloud, cloudHistoryOpen, refreshCloudHistory } = cloudApi
   const { t } = useI18n()
   const countNoun = useCount()

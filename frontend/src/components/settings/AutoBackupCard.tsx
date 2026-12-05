@@ -4,6 +4,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { useI18n } from "../../i18n"
+import { CardStatusLine } from "./CardStatusLine"
 import { useSettings } from "./context"
 
 const localRetentionOptions = [1, 3, 5, 10, 25, 50, 100].map((limit) => ({
@@ -116,6 +117,7 @@ export function AutoBackupCard() {
             </Select>
           </Item>
         </Show>
+        <CardStatusLine status={m.statuses.autoBackup} />
       </CardContent>
     </Card>
   )
