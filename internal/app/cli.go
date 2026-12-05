@@ -147,7 +147,7 @@ Usage:
   cure help                Show this help
   cure version             Show the version
 
-cure://install/<slug> links open Cure and install a CurseForge addon.
+cure://install/<slug> links open Cure and install an addon from the catalog.
 cure://install/<owner>/<repo> links install a GitHub addon.
 `)
 }

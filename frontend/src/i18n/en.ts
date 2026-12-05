@@ -262,14 +262,14 @@ export const en = {
     deleteConfirm: "Delete addon",
   },
   browse: {
-    searchPlaceholder: "Search addons by name, or paste a CurseForge URL",
+    searchPlaceholder: "Search addons by name, or paste an addon URL",
     searchLabel: "Search addons",
     allCategories: "All categories",
     category: "Category",
     searching: "Searching...",
     search: "Search",
     searchHint:
-      "Searches CurseForge, Wago, WoWInterface, and GitHub for addons tagged <code>wow-addon</code> that work with {{flavor}}. No API key needed.",
+      "Searches every supported addon source for addons tagged <code>wow-addon</code> that work with {{flavor}}. No API key needed.",
     starterPacks: "Starter packs",
     starterPacksHint:
       "Curated sets for common play styles. Addons already installed are skipped; incompatible addons are reported without stopping the rest.",
