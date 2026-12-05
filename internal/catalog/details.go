@@ -17,7 +17,7 @@ type ProjectScreenshot struct {
 
 // ProjectDetails is the catalog information shown on a project page.
 type ProjectDetails struct {
-	ID               int                 `json:"id"`
+	ID               int64               `json:"id"`
 	Name             string              `json:"name"`
 	Slug             string              `json:"slug"`
 	Summary          string              `json:"summary"`
@@ -42,7 +42,7 @@ func GetCurseForgeDetails(ctx context.Context, slug, gameVersion string) (*Proje
 	}
 
 	details := &ProjectDetails{
-		ID:          project.ID,
+		ID:          int64(project.ID),
 		Name:        project.Title,
 		Slug:        project.Slug,
 		Summary:     project.Summary,

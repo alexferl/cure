@@ -69,7 +69,7 @@ func (p *WoWInterfaceProject) SupportsGameVersion(gameVersion string) bool {
 func (p *WoWInterfaceProject) Details() *ProjectDetails {
 	return &ProjectDetails{
 		// ID is the source's numeric page ID.
-		ID:          int64ToInt(p.ID),
+		ID:          p.ID,
 		Name:        p.Name,
 		Slug:        p.Slug,
 		Summary:     p.Summary,
@@ -81,16 +81,6 @@ func (p *WoWInterfaceProject) Details() *ProjectDetails {
 		Description: p.Description,
 		Changelog:   p.Changelog,
 	}
-}
-
-const maxInt = int(^uint(0) >> 1)
-
-// int64ToInt converts v to int, returning 0 when it would overflow.
-func int64ToInt(v int64) int {
-	if v < 0 || v > int64(maxInt) {
-		return 0
-	}
-	return int(v)
 }
 
 // SearchWoWInterface searches WoWInterface's addon file index.
