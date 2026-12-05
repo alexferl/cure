@@ -22,6 +22,14 @@ describe("Home", () => {
     expect(headings.at(-1)).toHaveTextContent("Appearance")
   })
 
+  it("shows the app version in Settings", async () => {
+    renderHome()
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }))
+
+    expect(await screen.findByText("Version")).toBeInTheDocument()
+    expect(screen.getByText("Cure 0.1.0")).toBeInTheDocument()
+  })
+
   it("configures menu bar and Dock icons", async () => {
     renderHome()
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }))

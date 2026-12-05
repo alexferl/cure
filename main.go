@@ -26,7 +26,11 @@ var trayIcon []byte
 //go:embed build/trayiconTemplate.png
 var trayIconTemplate []byte
 
+//go:embed build/config.yml
+var buildConfig []byte
+
 func main() {
+	cureapp.Version = buildVersion(buildConfig)
 	if handled, code := cureapp.RunCLI(os.Args[1:], os.Stdout, os.Stderr); handled {
 		os.Exit(code)
 	}
@@ -245,4 +249,31 @@ func handleSecondInstance(appSvc *cureapp.App, window *application.WebviewWindow
 		}
 		showWindow(window, dockUpdates)
 	}
+}
+
+// buildVersion reads the application version from the embedded Wails build
+// config, so build/config.yml remains the single source of truth.
+func buildVersion(config []byte) string {
+	inInfo := false
+	for _, line := range strings.Split(string(config), "\n") {
+		if line == "info:" {
+			inInfo = true
+			continue
+		}
+		if !inInfo {
+			continue
+		}
+		if line == "" || line[0] != ' ' && line[0] != '\t' {
+			break
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "version:") {
+			version := strings.TrimSpace(strings.TrimPrefix(trimmed, "version:"))
+			return strings.Trim(version, `"'`)
+		}
+	}
+	return "dev"
 }

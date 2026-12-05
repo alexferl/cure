@@ -27,6 +27,7 @@ export function useHome() {
     gameRunning,
     setTab,
     settings,
+    setVersion,
     setStatus,
     setAdopting,
   } = state
@@ -58,6 +59,9 @@ export function useHome() {
 
   async function load() {
     setBusy(true)
+    void AppService.GetVersion()
+      .then(setVersion)
+      .catch(() => {})
     try {
       // Start loading settings in parallel; the install and addon list should
       // not wait on it.

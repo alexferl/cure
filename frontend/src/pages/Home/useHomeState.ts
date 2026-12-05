@@ -28,6 +28,7 @@ export function useHomeState() {
   const [batchUpdating, setBatchUpdating] = createSignal(false)
   const [adopting, setAdopting] = createSignal(false)
   const [settings, setSettings] = createSignal<AppSettings | null>(null)
+  const [version, setVersion] = createSignal("")
   const [checked, setChecked] = createSignal<Set<string>>(new Set())
 
   const heading = () => {
@@ -160,6 +161,8 @@ export function useHomeState() {
     setAdopting,
     settings,
     setSettings,
+    version,
+    setVersion,
     checked,
     setChecked,
     heading,

@@ -153,9 +153,11 @@ cure://install/<owner>/<repo> links install a GitHub addon.
 }
 
 func printCLIVersion(w io.Writer) {
-	version := "dev"
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
-		version = info.Main.Version
+	version := Version
+	if version == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
+		}
 	}
 	fmt.Fprintf(w, "Cure %s\n", version)
 }
