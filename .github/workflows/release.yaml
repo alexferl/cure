@@ -1,0 +1,95 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  check-version:
+    name: check version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch Repository
+        uses: actions/checkout@v7
+
+      - name: Compare tag to build/config.yml
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^info:/,/^[^[:space:]]/s/^  version:[[:space:]]*"\(.*\)"/\1/p' build/config.yml | head -1)
+          tag="${GITHUB_REF_NAME#v}"
+          echo "Tag version: $tag"
+          echo "App version: $version"
+          if [ -z "$version" ]; then
+            echo "::error::Could not read info.version from build/config.yml"
+            exit 1
+          fi
+          if [ "$version" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match build/config.yml version $version"
+            exit 1
+          fi
+
+  macos:
+    name: macos package
+    needs: check-version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/macos-package.yaml
+    with:
+      require_signing: true
+    secrets: inherit
+
+  windows:
+    name: windows package
+    needs: check-version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-package.yaml
+
+  publish:
+    name: publish release
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Prepare release files
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mv "release/Cure.dmg" "release/Cure-${version}.dmg"
+          mv "release/cure-amd64-installer.exe" "release/cure-${version}-amd64-installer.exe"
+          cd release
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+
+      - name: Create draft release
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          files=(
+            "release/Cure-${version}.dmg"
+            "release/cure-${version}-amd64-installer.exe"
+            "release/SHA256SUMS.txt"
+          )
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --verify-tag \
+              --draft \
+              --title "Cure ${version}" \
+              --generate-notes \
+              "${files[@]}"
+          fi
