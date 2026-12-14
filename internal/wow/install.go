@@ -406,6 +406,19 @@ func readTOC(dir, folder string) (Addon, bool) {
 
 var tocSuffix = regexp.MustCompile(`_(Standard|Forever|Camelot|Mists|Cata|Wrath|TBC|Vanilla|Mainline|Classic)$`)
 
+// tocColorCode matches a WoW color escape: |c followed by eight hex digits.
+var tocColorCode = regexp.MustCompile(`\|c[0-9a-fA-F]{8}`)
+
+// stripTOCMarkup removes the UI escape sequences TOC text may contain, such as
+// Grid2's "|cd0ff7d0aOptions|r" title, so the app shows plain text.
+func stripTOCMarkup(s string) string {
+	if !strings.ContainsRune(s, '|') {
+		return s
+	}
+	s = tocColorCode.ReplaceAllString(s, "")
+	return strings.ReplaceAll(s, "|r", "")
+}
+
 // chooseTOC picks the TOC matching the folder name, prefering the plain
 // (unsuffixed) file, then a client suffix.
 func chooseTOC(tocs []string, folder string) string {
@@ -457,13 +470,13 @@ func parseTOC(path string) (Addon, error) {
 		}
 		switch strings.ToLower(key) {
 		case "title":
-			meta.Title = value
+			meta.Title = stripTOCMarkup(value)
 		case "version":
 			meta.Version = value
 		case "author":
 			meta.Author = value
 		case "notes":
-			meta.Notes = value
+			meta.Notes = stripTOCMarkup(value)
 		case "interface":
 			meta.Interface = value
 		case "dependencies", "requireddeps":

@@ -61,6 +61,7 @@ export function Home() {
     appUpdate,
     selectCharacter,
     selectInstall,
+    removeCharacter,
     chooseInstall,
   } = useHome()
 
@@ -91,6 +92,7 @@ export function Home() {
         cureUpdate={!!appUpdate()?.updateAvailable}
         onTab={setTab}
         onCharacter={selectCharacter}
+        onRemoveCharacter={removeCharacter}
         onSelectInstall={selectInstall}
         onChooseInstall={chooseInstall}
         busy={busy()}

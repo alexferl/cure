@@ -157,6 +157,48 @@ func TestQueueWagoInstallWhileGameRunning(t *testing.T) {
 	}
 }
 
+func TestCheckUpdatesDeduplicatesMultiFolderAddons(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/addons/weakauras" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = fmt.Fprint(w, `<script data-page="app" type="application/json">{
+			"props": {
+				"addon": {"display_name": "WeakAuras", "slug": "weakauras"},
+				"metadata": {"owner": "Stanzilla", "recent_releases": {
+					"retail": {"label": "2.0", "download_link": "https://example.com/download/NEW",
+						"supported_retail_patches": ["12.0.7"]}
+				}}
+			}
+		}</script>`)
+	}))
+	defer server.Close()
+	withWagoEndpoint(t, server.URL)
+
+	app := newSourceTestApp(t, "120007")
+	for _, folder := range []string{"WeakAuras", "WeakAurasOptions"} {
+		writeAddonTOC(t, app.install.AddOnsPath, folder,
+			"## Interface: 120007\n## Title: "+folder+"\n## Version: 1.0\n")
+		if err := catalog.WriteManifest(filepath.Join(app.install.AddOnsPath, folder), catalog.Manifest{
+			Source: catalog.SourceWago, Slug: "weakauras", ReleaseID: "OLD", Version: "1.0", Interface: "120007",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	updates, err := app.CheckUpdates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(updates) != 1 {
+		t.Fatalf("updates = %+v, want one entry per package", updates)
+	}
+	if updates[0].Folder != "WeakAuras" || !updates[0].Available {
+		t.Errorf("update = %+v", updates[0])
+	}
+}
+
 func TestCheckUpdatesWago(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/addons/weakauras" {

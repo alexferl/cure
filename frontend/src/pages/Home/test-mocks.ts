@@ -194,6 +194,7 @@ export function createAppMock() {
       })),
       PreviewUpdate: vi.fn(async () => updatePreview),
       GetCharacters: vi.fn(async () => [character]),
+      RemoveCharacter: vi.fn(async () => undefined),
       ListAddons: vi.fn(async () => ({ addons: [addon] })),
       SetAddonEnabled: vi.fn(async () => undefined),
       ChooseInstall: vi.fn(async () => install),

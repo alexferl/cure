@@ -95,6 +95,15 @@ func (m Manifest) Valid() bool {
 	}
 }
 
+// GroupKey identifies the catalog project a manifest came from. Folders
+// installed from one multi-folder addon share the same key.
+func (m Manifest) GroupKey() string {
+	if !m.Valid() {
+		return ""
+	}
+	return m.Source + "|" + m.Slug
+}
+
 // ReadManifest reads the provenance file from an addon folder. A missing file
 // returns errNoManifest.
 func ReadManifest(addonDir string) (Manifest, error) {

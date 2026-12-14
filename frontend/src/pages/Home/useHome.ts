@@ -3,6 +3,7 @@ import { createEffect, onSettled } from "solid-js"
 import type { AddonView, DeepLink, InstallInfo } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { UpdateState } from "@/bindings/github.com/alexferl/cure/internal/app/models"
+import type { Character } from "@/bindings/github.com/alexferl/cure/internal/wow/models"
 import { useCount, useI18n } from "../../i18n"
 import { useHomeState } from "./useHomeState"
 import { useHomeUpdates } from "./useHomeUpdates"
@@ -16,6 +17,7 @@ export function useHome() {
     install,
     setInstall,
     setCharacters,
+    character,
     setCharacter,
     setAddons,
     setSelected,
@@ -164,6 +166,23 @@ export function useHome() {
     }
   }
 
+  // removeCharacter deletes a stale character's WTF folder, then reloads the
+  // character list so the sidebar drops it.
+  async function removeCharacter(target: Character) {
+    try {
+      await AppService.RemoveCharacter(target.path)
+      const chars = (await AppService.GetCharacters()) ?? []
+      setCharacters(chars)
+      const current = character()
+      const next = current?.path === target.path ? (chars[0] ?? null) : current
+      setCharacter(next)
+      await refreshAddons(next?.path ?? "")
+      setStatus(t("home.status.characterRemoved", { name: target.displayName || target.name }))
+    } catch (err) {
+      setStatus(String(err), true)
+    }
+  }
+
   async function setPolicy(addon: AddonView, policy: string) {
     if (addon.policy === policy) return
     try {
@@ -278,6 +297,7 @@ export function useHome() {
     processQueuedDeepLink,
     chooseInstall,
     selectInstall,
+    removeCharacter,
     setPolicy,
     setChannel,
     adoptAddons,
