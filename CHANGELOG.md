@@ -10,6 +10,13 @@ section here before tagging.
 
 ## [Unreleased]
 
+### Fixed
+
+- Installing an addon that embeds libraries with their own TOCs (for example
+  Grid2's bundled `LibCustomGlow-1.0`) no longer fails with a "record
+  provenance" error. Embedded libraries are now treated as part of their
+  parent addon instead of as separate addons.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

@@ -94,9 +94,11 @@ type AddonTOC struct {
 	Interface string
 }
 
-// Inspect lists the addon folders in a zip archive. A directory is considered
-// an addon when it directly contains a .toc file whose base name matches the
-// directory name (ignoring client suffixes).
+// Inspect lists the addon folders in a zip archive. A top-level directory is
+// considered an addon when it directly contains a .toc file whose base name
+// matches the directory name (ignoring client suffixes). TOCs nested deeper
+// belong to embedded libraries (Addon/Libs/LibFoo-1.0) and are extracted with
+// their parent addon, so they are not listed.
 func Inspect(archivePath string) ([]AddonDir, error) {
 	r, err := zip.OpenReader(archivePath)
 	if err != nil {
@@ -120,7 +122,12 @@ func Inspect(archivePath string) ([]AddonDir, error) {
 		if dir == "." || dir == "" {
 			continue // archives must be rooted in an addon folder
 		}
-		folder := path.Base(dir)
+		if strings.Contains(dir, "/") {
+			// Only top-level directories are addon folders. Anything deeper is
+			// an embedded library that gets extracted with its parent addon.
+			continue
+		}
+		folder := dir
 		if !safepath.Name(folder) {
 			continue
 		}
@@ -263,6 +270,15 @@ func Extract(archivePath, addonsDir string, folders []string) error {
 		}
 		if err := extractEntry(dest.root, file, rel); err != nil {
 			return fmt.Errorf("%s: %w", file.Name, err)
+		}
+	}
+
+	// Every requested folder must have staged content. A missing folder means
+	// the caller asked for something Inspect never saw; failing here beats
+	// installing nothing and failing later when provenance is written.
+	for folder := range wanted {
+		if _, ok := staged[folder]; !ok {
+			return fmt.Errorf("addon folder %q not found in archive", folder)
 		}
 	}
 
