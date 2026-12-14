@@ -10,6 +10,12 @@ section here before tagging.
 
 ## [Unreleased]
 
+### Fixed
+
+- Result banners on the installed list and Browse now clear themselves after a
+  few seconds and can be dismissed with the close button, instead of staying
+  until the next action.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

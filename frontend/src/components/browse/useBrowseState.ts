@@ -40,6 +40,12 @@ export function useBrowseState(props: Props) {
     setStatusTone(isError ? "info" : tone)
   }
 
+  function clearStatus() {
+    setStatusMessage("")
+    setStatusError(false)
+    setStatusTone("info")
+  }
+
   const categoryOptions = () => [
     { value: "0", label: t("browse.allCategories") },
     ...categories().map((option) => ({ value: String(option.id), label: option.name })),
@@ -68,6 +74,7 @@ export function useBrowseState(props: Props) {
     statusError,
     statusTone,
     setStatus,
+    clearStatus,
     installing,
     setInstalling,
     searched,

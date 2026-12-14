@@ -38,6 +38,7 @@ export function Home() {
     status,
     statusError,
     statusTone,
+    clearStatus,
     addons,
     selected,
     updates,
@@ -121,7 +122,15 @@ export function Home() {
           </Alert>
         )}
 
-        {status() && <StatusAlert message={status()} error={statusError()} tone={statusTone()} class="mx-5 mt-2.5" />}
+        {status() && (
+          <StatusAlert
+            message={status()}
+            error={statusError()}
+            tone={statusTone()}
+            class="mx-5 mt-2.5"
+            onDismiss={clearStatus}
+          />
+        )}
 
         {showWelcome() && (
           <Welcome

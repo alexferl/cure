@@ -87,6 +87,24 @@ describe("Home", () => {
     await waitFor(() => expect(AppService.RemoveCharacter).toHaveBeenCalledWith(character.path))
   })
 
+  it("clears the removal result after a few seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderHome()
+
+      fireEvent.click(await screen.findByRole("button", { name: `Remove ${character.displayName}` }))
+      await confirmDialog("Remove character")
+
+      const status = await screen.findByRole("status")
+      expect(status).toHaveTextContent(`Removed ${character.displayName} from Cure.`)
+
+      await vi.advanceTimersByTimeAsync(6000)
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("lists detected flavors and switches between them", async () => {
     vi.mocked(AppService.DetectInstalls).mockResolvedValueOnce([install, retailInstall])
     vi.mocked(AppService.SelectInstall).mockResolvedValueOnce(retailInstall)
