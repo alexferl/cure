@@ -10,6 +10,8 @@ section here before tagging.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### Added
 
 - Remove stale characters from the sidebar. WoW keeps a character's WTF folder
