@@ -101,6 +101,29 @@ func TestScanAddons(t *testing.T) {
 	}
 }
 
+func TestScanAddonsStripsTOCMarkup(t *testing.T) {
+	install := makeInstall(t, t.TempDir())
+	writeFile(t, filepath.Join(install.AddOnsPath, "Grid2", "Grid2.toc"),
+		"## Interface: 16001\n## Title: Grid2 |cd0ff7d0aOptions|r\n## Notes: See |cffff0000this|r.\n")
+
+	addons, err := ScanAddons(install)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var grid2 Addon
+	for _, addon := range addons {
+		if addon.Folder == "Grid2" {
+			grid2 = addon
+		}
+	}
+	if grid2.Title != "Grid2 Options" {
+		t.Errorf("title = %q, want %q", grid2.Title, "Grid2 Options")
+	}
+	if grid2.Notes != "See this." {
+		t.Errorf("notes = %q, want %q", grid2.Notes, "See this.")
+	}
+}
+
 func TestScanAddonsSkipsNonAddons(t *testing.T) {
 	install := makeInstall(t, t.TempDir())
 	writeFile(t, filepath.Join(install.AddOnsPath, "NotAnAddon", "readme.txt"), "hi")

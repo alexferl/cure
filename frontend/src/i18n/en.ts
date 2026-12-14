@@ -16,6 +16,12 @@ export const en = {
     chooseFolder: "Choose folder...",
     noCharacters: "No characters found.",
     characterHint: "Addons are shared by every character; on/off is per character.",
+    removeCharacter: template<{ name: string }>("Remove {{name}}"),
+    removeCharacterTitle: "Remove character?",
+    removeCharacterDescription: template<{ name: string }>(
+      "{{name}} is removed from Cure and its WTF folder is deleted. Only remove a character World of Warcraft no longer has; its addon settings will be lost.",
+    ),
+    removeCharacterConfirm: "Remove character",
     interface: template<{ version: string }>("Interface {{version}}"),
     unknownInterface: "Unknown interface",
   },
@@ -156,6 +162,7 @@ export const en = {
       autoUpdateFailed: "Auto-update failed.",
       autoUpdateFailedAddons: template<{ addons: string }>(" {{addons}} failed."),
       chooseCharacterToggle: "Choose a character to toggle addons.",
+      characterRemoved: template<{ name: string }>("Removed {{name}} from Cure."),
     },
   },
   welcome: {

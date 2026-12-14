@@ -10,6 +10,21 @@ section here before tagging.
 
 ## [Unreleased]
 
+### Added
+
+- Remove stale characters from the sidebar. WoW keeps a character's WTF folder
+  after the character is deleted, so Cure now offers a confirmed action that
+  deletes the folder and reloads the character list.
+
+### Fixed
+
+- Addons installed as multiple folders (for example Grid2, Grid2Options, and
+  Grid2LDB) are now removed as one package in any order, report a single update
+  instead of one per folder, and no longer list their own modules as required
+  by the package.
+- TOC titles and notes no longer show WoW color escape codes such as
+  `|cd0ff7d0a...|r`.
+
 ## [0.2.1] - 2026-12-14
 
 ### Fixed

@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 
 	"github.com/alexferl/cure/internal/catalog"
@@ -47,7 +49,31 @@ func (a *App) CheckUpdates() ([]catalog.UpdateInfo, error) {
 	}
 	wg.Wait()
 
-	return results, nil
+	// Folders from one multi-folder addon share a manifest source and slug.
+	// Report the package once so the UI does not offer the same update for
+	// every folder it installs.
+	sort.Slice(results, func(i, j int) bool {
+		return strings.ToLower(results[i].Folder) < strings.ToLower(results[j].Folder)
+	})
+	deduped := make([]catalog.UpdateInfo, 0, len(results))
+	at := make(map[string]int, len(results))
+	for _, info := range results {
+		key := info.Manifest.GroupKey()
+		if key == "" {
+			deduped = append(deduped, info)
+			continue
+		}
+		if i, ok := at[key]; ok {
+			// Prefer an entry that actually offers the update.
+			if !deduped[i].Available && info.Available {
+				deduped[i] = info
+			}
+			continue
+		}
+		at[key] = len(deduped)
+		deduped = append(deduped, info)
+	}
+	return deduped, nil
 }
 
 // UpdateAddon installs the latest version of a Cure-installed addon using its

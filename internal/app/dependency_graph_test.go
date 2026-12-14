@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexferl/cure/internal/catalog"
 	"github.com/alexferl/cure/internal/wow"
 )
 
@@ -103,6 +104,70 @@ func TestDependencyReport(t *testing.T) {
 	if !strings.Contains(duplicate.Detail, "Other Addon") {
 		t.Errorf("duplicate detail = %q", duplicate.Detail)
 	}
+}
+
+func TestRemoveMultiFolderAddon(t *testing.T) {
+	for _, target := range []string{"Grid2", "Grid2Options", "Grid2LDB"} {
+		t.Run(target, func(t *testing.T) {
+			addons, app := newMultiFolderAddon(t)
+
+			if err := app.RemoveAddon(target); err != nil {
+				t.Fatalf("remove %s: %v", target, err)
+			}
+			for _, folder := range []string{"Grid2", "Grid2Options", "Grid2LDB"} {
+				if _, err := os.Stat(filepath.Join(addons, folder)); !os.IsNotExist(err) {
+					t.Errorf("%s still exists: %v", folder, err)
+				}
+			}
+		})
+	}
+}
+
+func TestRemoveMultiFolderAddonKeepsExternalDependents(t *testing.T) {
+	addons, app := newMultiFolderAddon(t)
+	writeAddonTOC(t, addons, "Other", "## Interface: 16001\n## Title: Other Addon\n## Dependencies: Grid2Options\n")
+
+	err := app.RemoveAddon("Grid2")
+	if err == nil || !strings.Contains(err.Error(), "Other Addon") {
+		t.Fatalf("err = %v, want Other Addon required-by error", err)
+	}
+	for _, folder := range []string{"Grid2", "Grid2Options", "Grid2LDB"} {
+		if _, statErr := os.Stat(filepath.Join(addons, folder)); statErr != nil {
+			t.Errorf("%s was removed: %v", folder, statErr)
+		}
+	}
+}
+
+func TestListAddonsHidesSiblingRequiredBy(t *testing.T) {
+	_, app := newMultiFolderAddon(t)
+
+	list, err := app.ListAddons("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, addon := range list.Addons {
+		if addon.Folder == "Grid2" && len(addon.RequiredBy) != 0 {
+			t.Errorf("Grid2 requiredBy = %+v, want none", addon.RequiredBy)
+		}
+	}
+}
+
+// newMultiFolderAddon builds a Grid2-style addon: three folders from one
+// archive, with the modules depending on the core folder.
+func newMultiFolderAddon(t *testing.T) (string, *App) {
+	t.Helper()
+	addons := filepath.Join(t.TempDir(), "Interface", "AddOns")
+	writeAddonTOC(t, addons, "Grid2", "## Interface: 16001\n## Title: Grid2\n")
+	writeAddonTOC(t, addons, "Grid2Options", "## Interface: 16001\n## Title: Grid2 Options\n## Dependencies: Grid2\n")
+	writeAddonTOC(t, addons, "Grid2LDB", "## Interface: 16001\n## Title: Grid2 LDB\n## Dependencies: Grid2\n")
+	for _, folder := range []string{"Grid2", "Grid2Options", "Grid2LDB"} {
+		if err := catalog.WriteManifest(filepath.Join(addons, folder), catalog.Manifest{
+			Source: catalog.SourceCurseForge, Slug: "grid2", ProjectID: 1, FileID: 2, Version: "4.1.17",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return addons, &App{install: &wow.Install{AddOnsPath: addons, Interface: "16001"}}
 }
 
 func hasRef(refs []AddonRef, folder string) bool {

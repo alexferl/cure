@@ -8,7 +8,7 @@ vi.mock("@/bindings/github.com/alexferl/cure/internal/app", async () => {
 
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { addon, character, install, otherAddon, retailInstall } from "./test-fixtures"
-import { renderHome } from "./test-helpers"
+import { confirmDialog, renderHome } from "./test-helpers"
 
 describe("Home", () => {
   it("offers onboarding when no install is detected", async () => {
@@ -76,6 +76,15 @@ describe("Home", () => {
     await waitFor(() => {
       expect(AppService.ListAddons).toHaveBeenCalledWith(character.path)
     })
+  })
+
+  it("removes a stale character after confirmation", async () => {
+    renderHome()
+
+    fireEvent.click(await screen.findByRole("button", { name: `Remove ${character.displayName}` }))
+    await confirmDialog("Remove character")
+
+    await waitFor(() => expect(AppService.RemoveCharacter).toHaveBeenCalledWith(character.path))
   })
 
   it("lists detected flavors and switches between them", async () => {

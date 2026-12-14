@@ -1,8 +1,17 @@
-import { Compass, Gamepad2, Package, Settings as SettingsIcon, UserRound } from "@lucide/solid"
-import { For } from "solid-js"
+import { Compass, Gamepad2, Package, Settings as SettingsIcon, UserRound, X } from "@lucide/solid"
+import { createSignal, For } from "solid-js"
 import type { InstallInfo } from "@/bindings/github.com/alexferl/cure/internal/app"
 import type { Character } from "@/bindings/github.com/alexferl/cure/internal/wow/models"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
@@ -21,6 +30,7 @@ type Props = {
   cureUpdate: boolean
   onTab: (tab: Tab) => void
   onCharacter: (char: Character) => void
+  onRemoveCharacter: (char: Character) => void
   onSelectInstall: (install: InstallInfo) => void
   onChooseInstall: () => void
 }
@@ -30,6 +40,7 @@ const selectedRowClass =
 
 export function Sidebar(props: Props) {
   const { t } = useI18n()
+  const [pendingRemoval, setPendingRemoval] = createSignal<Character | null>(null)
 
   return (
     <aside class="sidebar-glass col-start-1 row-span-2 flex flex-col overflow-y-auto border-r border-[var(--glass-hairline)] px-3 pb-4 [--wails-draggable:drag]">
@@ -121,14 +132,14 @@ export function Sidebar(props: Props) {
             {(char) => {
               const selected = () => props.character?.path === char.path
               return (
-                <li>
+                <li class="group/character relative">
                   <Item
                     as="button"
                     type="button"
                     size="xs"
                     onClick={() => props.onCharacter(char)}
                     class={cn(
-                      "rounded-[8px] px-2.5 py-1.5 text-left hover:bg-foreground/[0.045]",
+                      "w-full rounded-[8px] px-2.5 py-1.5 pr-8 text-left hover:bg-foreground/[0.045]",
                       selected() && selectedRowClass,
                     )}
                   >
@@ -137,6 +148,16 @@ export function Sidebar(props: Props) {
                       <ItemDescription class="text-xs">{char.realm}</ItemDescription>
                     </ItemContent>
                   </Item>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-hover/character:opacity-100 focus-visible:opacity-100"
+                    aria-label={t("sidebar.removeCharacter", { name: char.displayName || char.name })}
+                    title={t("sidebar.removeCharacter", { name: char.displayName || char.name })}
+                    onClick={() => setPendingRemoval(char)}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </Button>
                 </li>
               )
             }}
@@ -163,6 +184,43 @@ export function Sidebar(props: Props) {
           )}
         </Button>
       </div>
+      <Dialog
+        open={pendingRemoval() !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoval(null)
+        }}
+      >
+        <DialogContent showCloseButton={false} class="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("sidebar.removeCharacterTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("sidebar.removeCharacterDescription", {
+                name: pendingRemoval()?.displayName || pendingRemoval()?.name || "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose
+              render={(partProps) => (
+                <Button {...partProps} variant="outline" size="sm">
+                  {t("common.cancel")}
+                </Button>
+              )}
+            />
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                const char = pendingRemoval()
+                setPendingRemoval(null)
+                if (char) props.onRemoveCharacter(char)
+              }}
+            >
+              {t("sidebar.removeCharacterConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </aside>
   )
 }
