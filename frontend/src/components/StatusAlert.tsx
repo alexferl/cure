@@ -1,11 +1,16 @@
 import { CircleAlert, CircleCheck, Info, X } from "@lucide/solid"
-import { createSignal, Match, onCleanup, Switch } from "solid-js"
+import { createEffect, createSignal, Match, onCleanup, Switch } from "solid-js"
 import { App as AppService } from "@/bindings/github.com/alexferl/cure/internal/app"
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "../i18n"
 
 export type StatusTone = "info" | "success"
+
+// Results clear themselves after a few seconds so a banner never lingers
+// after the action that produced it. Errors stay until the player dismisses
+// them or acts again.
+const AUTO_DISMISS_MS = 6000
 
 type Props = {
   message: string
@@ -30,6 +35,15 @@ export function StatusAlert(props: Props) {
   onCleanup(() => {
     if (resetTimer) clearTimeout(resetTimer)
   })
+
+  createEffect(
+    () => [props.message, props.error, props.onDismiss] as const,
+    ([message, isError, onDismiss]) => {
+      if (!message || isError || !onDismiss) return
+      const timer = setTimeout(onDismiss, AUTO_DISMISS_MS)
+      return () => clearTimeout(timer)
+    },
+  )
 
   async function copy() {
     if (props.onCopy) {

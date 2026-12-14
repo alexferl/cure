@@ -25,6 +25,7 @@ export function Browse(props: Props) {
     status,
     statusError,
     statusTone,
+    clearStatus,
     installing,
     searched,
     versionsFor,
@@ -154,7 +155,15 @@ export function Browse(props: Props) {
         </section>
       )}
 
-      {status() && <StatusAlert message={status()} error={statusError()} tone={statusTone()} class="mt-3.5" />}
+      {status() && (
+        <StatusAlert
+          message={status()}
+          error={statusError()}
+          tone={statusTone()}
+          class="mt-3.5"
+          onDismiss={clearStatus}
+        />
+      )}
       {results().length === 0 && !searching() && searched() && !status() && (
         <EmptyState
           icon={<SearchIcon />}

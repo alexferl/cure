@@ -44,6 +44,12 @@ export function useHomeState() {
     setStatusTone(isError ? "info" : tone)
   }
 
+  function clearStatus() {
+    setStatusMessage("")
+    setStatusError(false)
+    setStatusTone("info")
+  }
+
   async function refreshAddons(characterPath = character()?.path ?? "") {
     const list = await AppService.ListAddons(characterPath)
     const fresh = list.addons ?? []
@@ -146,6 +152,7 @@ export function useHomeState() {
     statusError,
     statusTone,
     setStatus,
+    clearStatus,
     busy,
     setBusy,
     gameRunning,
