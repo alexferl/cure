@@ -10,6 +10,8 @@ section here before tagging.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-14
+
 ### Fixed
 
 - Result banners on the installed list and Browse now clear themselves after a
