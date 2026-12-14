@@ -47,11 +47,11 @@ func TestInspect(t *testing.T) {
 	dir := t.TempDir()
 	archive := filepath.Join(dir, "addon.zip")
 	makeZip(t, archive, map[string]string{
-		"Foo/Foo.toc":         "## Title: Foo\n## Version: 1.2.3\n## Interface: 16001\n",
-		"Foo/core.lua":        "--",
-		"Foo/Libs/LibX.toc":   "## Title: LibX\n",
-		"Bar/Bar_Forever.toc": "## Title: Bar\n## Version: 2\n",
-		"README.md":           "not an addon",
+		"Foo/Foo.toc":                    "## Title: Foo\n## Version: 1.2.3\n## Interface: 16001\n",
+		"Foo/core.lua":                   "--",
+		"Foo/Libs/LibX-1.0/LibX-1.0.toc": "## Title: LibX\n",
+		"Bar/Bar_Forever.toc":            "## Title: Bar\n## Version: 2\n",
+		"README.md":                      "not an addon",
 	})
 
 	dirs, err := Inspect(archive)
@@ -84,6 +84,45 @@ func TestInspectNoAddon(t *testing.T) {
 
 	if _, err := Inspect(archive); err != ErrNoAddonInArchive {
 		t.Fatalf("err = %v, want %v", err, ErrNoAddonInArchive)
+	}
+}
+
+func TestInspectIgnoresEmbeddedLibraries(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "addon.zip")
+	// Grid2 ships LibCustomGlow-1.0 and LibStub under Grid2/Libs, each with a
+	// TOC matching its own folder name. Those are part of Grid2, not separate
+	// addons, and Extract only writes top-level folders.
+	makeZip(t, archive, map[string]string{
+		"Grid2/Grid2.toc": "## Title: Grid2\n",
+		"Grid2/Libs/LibCustomGlow-1.0/LibCustomGlow-1.0.toc": "## Title: LibCustomGlow\n",
+		"Grid2/Libs/LibStub/LibStub.toc":                     "## Title: LibStub\n",
+	})
+
+	dirs, err := Inspect(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dirs) != 1 || dirs[0].Folder != "Grid2" {
+		t.Fatalf("dirs = %+v, want only Grid2", dirs)
+	}
+
+	addons := filepath.Join(dir, "AddOns")
+	if err := Extract(archive, addons, []string{dirs[0].Folder}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(addons, "Grid2", "Libs", "LibCustomGlow-1.0", "LibCustomGlow-1.0.toc")); err != nil {
+		t.Errorf("embedded library not extracted with parent: %v", err)
+	}
+}
+
+func TestExtractMissingFolder(t *testing.T) {
+	archive := filepath.Join(t.TempDir(), "addon.zip")
+	makeZip(t, archive, map[string]string{"Foo/Foo.toc": "## Title: Foo\n"})
+
+	err := Extract(archive, t.TempDir(), []string{"Foo", "Bar"})
+	if err == nil || !strings.Contains(err.Error(), `"Bar" not found in archive`) {
+		t.Fatalf("err = %v, want missing-folder error", err)
 	}
 }
 
