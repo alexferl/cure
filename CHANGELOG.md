@@ -10,6 +10,8 @@ section here before tagging.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
 ### Fixed
 
 - Installing an addon that embeds libraries with their own TOCs (for example
